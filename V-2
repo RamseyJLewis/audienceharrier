@@ -1,0 +1,722 @@
+/**
+ * ============================================================
+ *  LiftLab.Audience — Adobe Target Audience Builder
+ *  by Ramsey Lewis  ·  ramseyjlewis.com  ·  v2.0
+ *
+ *  USAGE: Paste into DevTools console and press Enter
+ *  Run again to toggle visibility
+ * ============================================================
+ */
+(function () {
+  "use strict";
+
+  if (document.getElementById("__rl_aud_host")) {
+    const h = document.getElementById("__rl_aud_host");
+    h.style.display = h.style.display === "none" ? "block" : "none";
+    return;
+  }
+
+  // ══════════════════════════════════════════════════════════
+  //  CSS — ramseyjlewis.com design system
+  // ══════════════════════════════════════════════════════════
+  const css = `
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+    *, *::before, *::after {
+      box-sizing: border-box; margin: 0; padding: 0;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    #__rlaud_root {
+      --bg-base:       #080e1a;
+      --bg-panel:      #0d1520;
+      --bg-card:       #111c2d;
+      --bg-card-hover: #152035;
+      --bg-input:      #0a1222;
+      --border:        #1a2840;
+      --border-active: #00d4c8;
+      --teal:          #00d4c8;
+      --teal-dim:      rgba(0, 212, 200, 0.12);
+      --teal-glow:     rgba(0, 212, 200, 0.25);
+      --teal-border:   rgba(0, 212, 200, 0.30);
+      --cyan:          #00bcd4;
+      --white:         rgba(255,255,255,0.92);
+      --white-mid:     rgba(255,255,255,0.55);
+      --white-dim:     rgba(255,255,255,0.28);
+      --white-faint:   rgba(255,255,255,0.12);
+      --red:           #ff4d6a;
+      --red-bg:        rgba(255,77,106,0.10);
+      --orange:        #ff9f40;
+      --orange-bg:     rgba(255,159,64,0.10);
+      --blue:          #4d8fff;
+      --blue-bg:       rgba(77,143,255,0.10);
+      --purple:        #a78bfa;
+      --purple-bg:     rgba(167,139,250,0.10);
+      --green:         #34d399;
+      --green-bg:      rgba(52,211,153,0.10);
+      --radius-xs:  4px;
+      --radius-sm:  6px;
+      --radius-md:  8px;
+      --radius-lg:  10px;
+      --radius-xl:  12px;
+      --t: 0.15s ease;
+
+      position: relative;
+      width: 100%;
+      max-height: 90vh;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      display: flex;
+      flex-direction: column;
+      box-shadow:
+        0 0 0 1px rgba(0,212,200,0.06),
+        0 4px 6px rgba(0,0,0,0.4),
+        0 20px 60px rgba(0,0,0,0.6),
+        0 0 80px rgba(0,212,200,0.04);
+      overflow: hidden;
+      min-width: 400px;
+      font-family: 'Inter', -apple-system, system-ui, sans-serif;
+      font-size: 13px;
+      color: var(--white);
+    }
+
+    /* ── HEADER ── */
+    #__rlaud_header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      cursor: grab;
+      user-select: none;
+      flex-shrink: 0;
+      background: linear-gradient(135deg, rgba(0,212,200,0.04) 0%, transparent 60%);
+    }
+    #__rlaud_header:active { cursor: grabbing; }
+
+    .rl-header-left { display: flex; flex-direction: column; gap: 3px; }
+
+    .rl-wordmark {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--white);
+      text-transform: uppercase;
+    }
+    .rl-wordmark span { color: var(--teal); }
+
+    .rl-subtitle {
+      font-size: 10px;
+      font-weight: 500;
+      color: var(--white-dim);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .rl-header-right { display: flex; gap: 8px; align-items: center; }
+
+    .rl-icon-btn {
+      width: 28px; height: 28px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--white-dim);
+      font-size: 12px;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: all var(--t);
+    }
+    .rl-icon-btn:hover { border-color: var(--teal-border); color: var(--teal); background: var(--teal-dim); }
+    .rl-icon-btn.danger:hover { border-color: rgba(255,77,106,0.4); color: var(--red); background: var(--red-bg); }
+
+    /* ── STATS BAR ── */
+    #__rlaud_stats {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      border-bottom: 1px solid var(--border);
+    }
+    .rl-stat {
+      display: flex; flex-direction: column;
+      align-items: center; padding: 10px 6px; gap: 2px;
+      border-right: 1px solid var(--border);
+      position: relative;
+    }
+    .rl-stat:last-child { border-right: none; }
+    .rl-stat-num {
+      font-size: 16px; font-weight: 700; line-height: 1;
+    }
+    .rl-stat-label {
+      font-size: 8px; font-weight: 600;
+      color: var(--white-faint); letter-spacing: 0.1em; text-transform: uppercase;
+    }
+    .rl-stat::after {
+      content: ''; position: absolute; bottom: 0; left: 20%; right: 20%;
+      height: 1.5px; border-radius: 1px;
+      background: transparent; transition: background var(--t);
+    }
+    .rl-stat.active::after { background: var(--teal); }
+
+    /* ── TABS ── */
+    #__rlaud_tabs {
+      display: flex;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-base);
+      padding: 0 16px;
+    }
+    .rl-tab {
+      height: 38px; padding: 0 16px;
+      border: none; background: transparent;
+      font-family: inherit; font-size: 11px; font-weight: 600;
+      letter-spacing: 0.06em; text-transform: uppercase;
+      color: var(--white-dim); cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: all var(--t);
+      display: flex; align-items: center; gap: 7px;
+    }
+    .rl-tab:hover { color: var(--white-mid); }
+    .rl-tab.active { color: var(--teal); border-bottom-color: var(--teal); }
+
+    .rl-tab-count {
+      height: 16px; min-width: 18px; padding: 0 5px;
+      border-radius: 8px;
+      background: var(--teal); color: #000;
+      font-size: 9px; font-weight: 800;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+
+    /* ── BODY ── */
+    #__rlaud_body {
+      flex: 1; overflow-y: auto;
+      padding: 14px 16px 16px;
+      display: flex; flex-direction: column; gap: 8px;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border) transparent;
+    }
+    #__rlaud_body::-webkit-scrollbar { width: 3px; }
+    #__rlaud_body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+    /* ── SECTION LABEL ── */
+    .rl-section {
+      display: flex; align-items: center; gap: 10px;
+      margin-bottom: 4px; margin-top: 6px;
+    }
+    .rl-section:first-child { margin-top: 0; }
+    .rl-section-line {
+      flex: 1; height: 1px; background: var(--border);
+    }
+    .rl-section-label {
+      font-size: 9px; font-weight: 700;
+      color: var(--teal); letter-spacing: 0.14em; text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .rl-section-count {
+      font-size: 9px; color: var(--white-faint);
+      font-weight: 500;
+    }
+
+    /* ── SIGNAL ROW ── */
+    .rl-signal {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 9px 12px;
+      border-radius: var(--radius-md);
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-left: 2px solid transparent;
+      gap: 10px;
+      transition: all var(--t);
+      animation: rl_fadein 0.2s ease both;
+    }
+    .rl-signal:hover {
+      border-color: var(--teal-border);
+      border-left-color: var(--teal);
+      background: var(--bg-card-hover);
+    }
+    @keyframes rl_fadein {
+      from { opacity: 0; transform: translateX(-4px); }
+      to   { opacity: 1; transform: none; }
+    }
+
+    .rl-signal-info { flex: 1; min-width: 0; }
+    .rl-signal-key {
+      font-size: 12px; font-weight: 600;
+      color: var(--white);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .rl-signal-val {
+      font-size: 10px; color: var(--white-dim);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      max-width: 240px; margin-top: 2px;
+      font-family: 'SF Mono', Menlo, monospace;
+    }
+    .rl-signal-actions {
+      display: flex; gap: 6px; align-items: center; flex-shrink: 0;
+    }
+
+    /* ── CHIPS ── */
+    .rl-chip {
+      height: 18px; padding: 0 7px;
+      display: inline-flex; align-items: center;
+      font-size: 9px; font-weight: 700;
+      border-radius: var(--radius-xs);
+      border: 1px solid; letter-spacing: 0.05em;
+      text-transform: uppercase; white-space: nowrap;
+    }
+    .chip-teal   { color: var(--teal);   border-color: var(--teal-border);         background: var(--teal-dim); }
+    .chip-blue   { color: var(--blue);   border-color: rgba(77,143,255,0.25);      background: var(--blue-bg); }
+    .chip-orange { color: var(--orange); border-color: rgba(255,159,64,0.25);      background: var(--orange-bg); }
+    .chip-purple { color: var(--purple); border-color: rgba(167,139,250,0.25);     background: var(--purple-bg); }
+    .chip-green  { color: var(--green);  border-color: rgba(52,211,153,0.25);      background: var(--green-bg); }
+    .chip-gray   { color: var(--white-dim); border-color: var(--border);           background: rgba(255,255,255,0.03); }
+    .chip-red    { color: var(--red);    border-color: rgba(255,77,106,0.25);      background: var(--red-bg); }
+
+    /* ── ADD BUTTON ── */
+    .rl-add-btn {
+      height: 24px; padding: 0 10px;
+      border-radius: var(--radius-sm);
+      background: var(--teal-dim);
+      border: 1px solid var(--teal-border);
+      color: var(--teal);
+      font-family: inherit; font-size: 11px; font-weight: 600;
+      cursor: pointer; transition: all var(--t); white-space: nowrap;
+    }
+    .rl-add-btn:hover { background: var(--teal-glow); box-shadow: 0 0 12px var(--teal-glow); }
+    .rl-add-btn:active { opacity: 0.7; }
+
+    /* ── RULE CARD ── */
+    .rl-rule {
+      border-radius: var(--radius-lg);
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--teal);
+      overflow: hidden;
+      animation: rl_fadein 0.2s ease both;
+    }
+
+    .rl-rule-combiner {
+      width: 100%; padding: 4px 12px;
+      font-family: inherit; font-size: 9px; font-weight: 700;
+      letter-spacing: 0.1em; text-transform: uppercase;
+      border: none; border-bottom: 1px solid var(--border);
+      cursor: pointer; transition: all var(--t);
+    }
+    .rl-rule-combiner-and { background: rgba(77,143,255,0.08); color: var(--blue); }
+    .rl-rule-combiner-or  { background: rgba(167,139,250,0.08); color: var(--purple); }
+    .rl-rule-combiner:hover { filter: brightness(1.3); }
+
+    .rl-rule-body { padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+    .rl-rule-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .rl-rule-name { font-size: 12px; font-weight: 600; color: var(--white); flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .rl-rule-del {
+      width: 22px; height: 22px; border-radius: var(--radius-xs);
+      background: none; border: 1px solid transparent;
+      color: var(--white-faint); cursor: pointer; font-size: 13px;
+      display: flex; align-items: center; justify-content: center;
+      transition: all var(--t); flex-shrink: 0;
+    }
+    .rl-rule-del:hover { border-color: rgba(255,77,106,0.4); color: var(--red); background: var(--red-bg); }
+
+    .rl-rule-controls { display: flex; gap: 6px; }
+    .rl-rule-select, .rl-rule-input {
+      background: var(--bg-input); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); color: var(--white);
+      font-family: inherit; font-size: 11px; outline: none;
+      transition: border-color var(--t), box-shadow var(--t);
+    }
+    .rl-rule-select { height: 32px; padding: 0 8px; cursor: pointer; flex: 0 0 auto; }
+    .rl-rule-input  { height: 32px; padding: 0 10px; flex: 1; }
+    .rl-rule-select:focus, .rl-rule-input:focus {
+      border-color: var(--teal);
+      box-shadow: 0 0 0 3px rgba(0,212,200,0.12);
+    }
+    .rl-rule-select option { background: #0d1520; }
+
+    /* ── BUILDER ACTIONS ── */
+    .rl-builder-actions { display: flex; gap: 8px; margin-top: 4px; }
+    .rl-btn-clear {
+      flex: 1; height: 36px;
+      background: var(--red-bg); border: 1px solid rgba(255,77,106,0.25);
+      border-radius: var(--radius-md); color: var(--red);
+      font-family: inherit; font-size: 12px; font-weight: 600;
+      cursor: pointer; transition: all var(--t);
+    }
+    .rl-btn-clear:hover { background: rgba(255,77,106,0.18); border-color: rgba(255,77,106,0.4); }
+    .rl-btn-copy {
+      flex: 2; height: 36px;
+      background: var(--teal-dim); border: 1px solid var(--teal-border);
+      border-radius: var(--radius-md); color: var(--teal);
+      font-family: inherit; font-size: 12px; font-weight: 600;
+      cursor: pointer; transition: all var(--t);
+    }
+    .rl-btn-copy:hover {
+      background: var(--teal-glow);
+      box-shadow: 0 0 20px var(--teal-glow);
+    }
+    .rl-btn-copy:active { opacity: 0.75; }
+
+    /* ── JSON PREVIEW ── */
+    .rl-json-wrap { display: flex; flex-direction: column; gap: 6px; }
+    .rl-json-label {
+      font-size: 9px; font-weight: 700; letter-spacing: 0.1em;
+      text-transform: uppercase; color: var(--white-faint);
+    }
+    .rl-json-box {
+      background: var(--bg-base); border: 1px solid var(--border);
+      border-radius: var(--radius-md); padding: 10px 12px;
+      font-size: 10px; font-family: 'SF Mono', Menlo, monospace;
+      color: rgba(0,212,200,0.75); max-height: 180px; overflow-y: auto;
+      white-space: pre-wrap; word-break: break-all; line-height: 1.6;
+      scrollbar-width: thin; scrollbar-color: var(--border) transparent;
+    }
+
+    /* ── EMPTY ── */
+    .rl-empty {
+      text-align: center; padding: 32px 20px;
+      color: var(--white-dim); font-size: 12px; line-height: 1.9;
+    }
+    .rl-empty-icon { font-size: 24px; margin-bottom: 10px; opacity: 0.4; }
+
+    /* ── FOOTER ── */
+    #__rlaud_footer {
+      padding: 9px 18px;
+      border-top: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 10px; flex-shrink: 0;
+      background: var(--bg-base);
+    }
+    .rl-footer-brand {
+      font-weight: 700; letter-spacing: 0.06em;
+      text-transform: uppercase; color: var(--white-faint);
+    }
+    .rl-footer-brand span { color: var(--teal); }
+    .rl-footer-meta { color: var(--white-faint); font-size: 10px; }
+  `;
+
+  // ══════════════════════════════════════════════════════════
+  //  PAGE SCANNER
+  // ══════════════════════════════════════════════════════════
+  function scan() {
+    const d = { url:[], cookies:[], profile:[], device:[], custom:[] };
+
+    d.url.push({ key:'Domain', value:location.hostname, op:'equals', type:'url' });
+    d.url.push({ key:'Path', value:location.pathname, op:'contains', type:'url' });
+    new URLSearchParams(location.search).forEach((v,k) =>
+      d.url.push({ key:`param: ${k}`, value:v, op:'equals', type:'url_param', raw:k })
+    );
+    if (location.hash) d.url.push({ key:'Hash', value:location.hash, op:'equals', type:'url' });
+
+    document.cookie.split(';').forEach(c => {
+      const [k,...rest] = c.trim().split('=');
+      const v = rest.join('=');
+      if (k && v !== undefined)
+        d.cookies.push({ key:k.trim(), value:decodeURIComponent(v||'').substring(0,80), op:'equals', type:'cookie' });
+    });
+
+    const pp = window.targetPageParams?.() || window.targetPageParamsAll?.() || {};
+    Object.entries(pp).forEach(([k,v]) => {
+      if (k.startsWith('profile.')) d.profile.push({ key:k, value:String(v), op:'equals', type:'profile' });
+      else d.url.push({ key:`mboxParam: ${k}`, value:String(v), op:'equals', type:'mbox_param', raw:k });
+    });
+    if (window.MCMID || window.Visitor)
+      d.profile.push({ key:'ECID / Visitor ID', value:'Present', op:'custom', type:'profile' });
+
+    const ua = navigator.userAgent;
+    const getBrowser = u => u.includes('Edg')?'Edge':u.includes('Chrome')?'Chrome':u.includes('Firefox')?'Firefox':u.includes('Safari')?'Safari':'Other';
+    const getOS = u => u.includes('Windows')?'Windows':u.includes('Mac OS')?'macOS':u.includes('Android')?'Android':(u.includes('iPhone')||u.includes('iPad'))?'iOS':'Other';
+    d.device.push({ key:'Browser', value:getBrowser(ua), op:'equals', type:'browser' });
+    d.device.push({ key:'OS', value:getOS(ua), op:'equals', type:'os' });
+    d.device.push({ key:'Device Type', value:/Mobi|Android/i.test(ua)?'Mobile':/Tablet|iPad/i.test(ua)?'Tablet':'Desktop', op:'equals', type:'device' });
+    d.device.push({ key:'Viewport Width', value:window.innerWidth+'px', op:'greater_than', type:'custom' });
+    d.device.push({ key:'Language', value:navigator.language, op:'equals', type:'browser_language' });
+    d.device.push({ key:'Timezone', value:Intl.DateTimeFormat().resolvedOptions().timeZone, op:'equals', type:'custom' });
+
+    const hr = new Date().getHours();
+    d.custom.push({ key:'Time of Day', value:hr<12?'Morning':hr<17?'Afternoon':hr<21?'Evening':'Night', op:'equals', type:'custom' });
+    d.custom.push({ key:'Day of Week', value:['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][new Date().getDay()], op:'equals', type:'custom' });
+    d.custom.push({ key:'Is Weekend', value:[0,6].includes(new Date().getDay())?'true':'false', op:'equals', type:'custom' });
+    if (document.referrer) d.custom.push({ key:'Referrer', value:document.referrer, op:'contains', type:'custom' });
+
+    if (window.dataLayer && Array.isArray(window.dataLayer)) {
+      const dl = Object.assign({}, ...window.dataLayer.filter(e => typeof e === 'object' && e));
+      Object.entries(dl).slice(0,8).forEach(([k,v]) => {
+        if (typeof v === 'string' || typeof v === 'number')
+          d.custom.push({ key:`dataLayer: ${k}`, value:String(v).substring(0,60), op:'equals', type:'custom' });
+      });
+    }
+    if (window.digitalData) {
+      const flatten = (obj, pre='') => Object.entries(obj||{}).forEach(([k,v]) => {
+        if (typeof v==='string'||typeof v==='number')
+          d.custom.push({ key:`digitalData: ${pre}${k}`, value:String(v).substring(0,60), op:'equals', type:'custom' });
+        else if (typeof v==='object' && v && pre.length<15) flatten(v, `${pre}${k}.`);
+      });
+      flatten(window.digitalData);
+    }
+    return d;
+  }
+
+  // ══════════════════════════════════════════════════════════
+  //  RULE STATE
+  // ══════════════════════════════════════════════════════════
+  let rules = [], rid = 0;
+
+  const typeColor = t => ({
+    url:'chip-blue', url_param:'chip-blue', mbox_param:'chip-blue',
+    cookie:'chip-orange', profile:'chip-purple',
+    browser:'chip-green', os:'chip-green', device:'chip-green', browser_language:'chip-green',
+    custom:'chip-gray'
+  }[t] || 'chip-gray');
+
+  const typeLabel = t => ({
+    url:'URL', url_param:'URL Param', mbox_param:'mbox Param',
+    cookie:'Cookie', profile:'Profile',
+    browser:'Browser', os:'OS', device:'Device', browser_language:'Language', custom:'Custom'
+  }[t] || t);
+
+  function addRule(item) {
+    rules.push({ id:++rid, key:item.key, value:item.value, op:item.op||'equals', type:item.type||'custom', combine:'AND' });
+    setTab('Builder');
+  }
+
+  function exportJSON() {
+    if (!rules.length) return null;
+    const opMap = { equals:'equals', not_equals:'notEquals', contains:'contains', starts_with:'startsWith', ends_with:'endsWith', greater_than:'greaterThan', less_than:'lessThan', regex:'matches' };
+    const typeMap = { cookie:'cookie', profile:'visitorProfile', url:'urlParameter', url_param:'urlParameter', mbox_param:'mboxParameter', browser:'browser', os:'operatingSystem', device:'device', browser_language:'browserLanguage', custom:'customAttribute' };
+    return {
+      name: 'Custom Audience — ' + new Date().toLocaleDateString(),
+      description: 'Generated by LiftLab.Audience · ramseyjlewis.com',
+      rules: {
+        logicalOperator: 'AND',
+        conditions: rules.map((r,i) => {
+          const c = { audienceCondition:{ type:typeMap[r.type]||'customAttribute', operator:opMap[r.op]||'equals', value:r.value } };
+          if (r.type==='cookie') c.audienceCondition.cookieName = r.key;
+          if (r.type==='profile') c.audienceCondition.attributeName = r.key.replace('profile.','');
+          if (['url_param','mbox_param'].includes(r.type)) c.audienceCondition.parameterName = r.raw||r.key;
+          if (i>0) c.logicalOperator = r.combine;
+          return c;
+        })
+      }
+    };
+  }
+
+  // ══════════════════════════════════════════════════════════
+  //  BUILD PANEL
+  // ══════════════════════════════════════════════════════════
+  const scanned = scan();
+  const TABS = ['Scanner', 'Builder'];
+  let activeTab = 'Scanner';
+
+  const host = document.createElement('div');
+  host.id = '__rl_aud_host';
+  host.style.cssText = 'position:fixed;top:20px;right:20px;width:440px;max-height:90vh;z-index:2147483647;pointer-events:auto;min-width:400px;';
+  document.body.appendChild(host);
+
+  const shadow = host.attachShadow({ mode:'open' });
+  const styleEl = document.createElement('style');
+  styleEl.textContent = css;
+  shadow.appendChild(styleEl);
+
+  const root = document.createElement('div');
+  root.id = '__rlaud_root';
+  const total = Object.values(scanned).reduce((a,b)=>a+b.length, 0);
+
+  const statColors = [
+    ['URL',     scanned.url.length,     'var(--blue)'],
+    ['Cookies', scanned.cookies.length, 'var(--orange)'],
+    ['Profile', scanned.profile.length, 'var(--purple)'],
+    ['Device',  scanned.device.length,  'var(--green)'],
+    ['Custom',  scanned.custom.length,  'var(--teal)'],
+  ];
+
+  root.innerHTML = `
+    <div id="__rlaud_header">
+      <div class="rl-header-left">
+        <div class="rl-wordmark">LiftLab<span>.</span>Audience</div>
+        <div class="rl-subtitle">Adobe Target · Audience Builder</div>
+      </div>
+      <div class="rl-header-right">
+        <button class="rl-icon-btn" id="__rl_rescan" title="Re-scan page">↺</button>
+        <button class="rl-icon-btn" id="__rl_min" title="Minimize">−</button>
+        <button class="rl-icon-btn danger" id="__rl_close" title="Close">✕</button>
+      </div>
+    </div>
+
+    <div id="__rlaud_stats">
+      ${statColors.map(([l,v,c])=>`
+        <div class="rl-stat">
+          <div class="rl-stat-num" style="color:${c}">${v}</div>
+          <div class="rl-stat-label">${l}</div>
+        </div>`).join('')}
+    </div>
+
+    <div id="__rlaud_tabs">
+      <button class="rl-tab active" data-tab="Scanner">Scanner</button>
+      <button class="rl-tab" data-tab="Builder">
+        Builder
+        <span class="rl-tab-count" id="__rl_rcount">0</span>
+      </button>
+    </div>
+
+    <div id="__rlaud_body"></div>
+
+    <div id="__rlaud_footer">
+      <div class="rl-footer-brand">LiftLab<span>.</span>Audience <span style="color:var(--white-faint);font-weight:400">v2.0</span></div>
+      <div class="rl-footer-meta">${total} signals · by Ramsey Lewis</div>
+    </div>
+  `;
+  shadow.appendChild(root);
+
+  const $  = id  => shadow.getElementById(id);
+  const $$ = sel => shadow.querySelectorAll(sel);
+
+  // ── RENDER HELPERS ──────────────────────────────────────
+  function chip(text, cls) {
+    return `<span class="rl-chip ${cls}">${text}</span>`;
+  }
+
+  function sectionDivider(label, count) {
+    return `<div class="rl-section">
+      <span class="rl-section-label">${label}</span>
+      <span class="rl-section-count">${count}</span>
+      <div class="rl-section-line"></div>
+    </div>`;
+  }
+
+  function scannerHTML() {
+    const sections = [
+      ['URL & Page Params', scanned.url,     'chip-blue'],
+      ['Cookies & Session', scanned.cookies,  'chip-orange'],
+      ['Profile Attributes',scanned.profile,  'chip-purple'],
+      ['Device / Browser',  scanned.device,   'chip-green'],
+      ['Custom / Data Layer',scanned.custom,  'chip-gray'],
+    ];
+    return sections.map(([label, items, color]) => {
+      if (!items.length) return '';
+      return sectionDivider(label, items.length) +
+        items.map((item, i) => `
+          <div class="rl-signal" style="animation-delay:${i*12}ms">
+            <div class="rl-signal-info">
+              <div class="rl-signal-key">${item.key}</div>
+              <div class="rl-signal-val">${item.value}</div>
+            </div>
+            <div class="rl-signal-actions">
+              ${chip(typeLabel(item.type), color)}
+              <button class="rl-add-btn" data-item='${JSON.stringify(item).replace(/'/g,"&#39;")}'>+ Add</button>
+            </div>
+          </div>`).join('');
+    }).join('');
+  }
+
+  function builderHTML() {
+    if (!rules.length) return `
+      <div class="rl-empty">
+        <div class="rl-empty-icon">◎</div>
+        No rules yet.<br>
+        <span style="color:var(--white-faint)">Go to Scanner → click <span style="color:var(--teal)">+ Add</span> on any signal</span>
+      </div>`;
+
+    const ops = ['equals','not_equals','contains','starts_with','ends_with','greater_than','less_than','regex'];
+    const json = exportJSON();
+
+    return rules.map((r, i) => `
+      <div class="rl-rule">
+        ${i > 0 ? `<button class="rl-rule-combiner rl-rule-combiner-${r.combine.toLowerCase()}" data-combine="${r.id}">
+          ${r.combine} — click to toggle AND / OR
+        </button>` : ''}
+        <div class="rl-rule-body">
+          <div class="rl-rule-top">
+            <div style="display:flex;align-items:center;gap:6px;flex:1;min-width:0;">
+              ${chip(typeLabel(r.type), typeColor(r.type))}
+              <span class="rl-rule-name">${r.key}</span>
+            </div>
+            <button class="rl-rule-del" data-remove="${r.id}">✕</button>
+          </div>
+          <div class="rl-rule-controls">
+            <select class="rl-rule-select" data-op="${r.id}">
+              ${ops.map(o=>`<option value="${o}" ${r.op===o?'selected':''}>${o.replace(/_/g,' ')}</option>`).join('')}
+            </select>
+            <input class="rl-rule-input" data-val="${r.id}" value="${r.value}" />
+          </div>
+        </div>
+      </div>`).join('') +
+      `<div class="rl-builder-actions">
+        <button class="rl-btn-clear" id="__rl_clear">✕ Clear All</button>
+        <button class="rl-btn-copy"  id="__rl_copy">↗ Copy Target JSON</button>
+      </div>
+      <div class="rl-json-wrap">
+        <div class="rl-json-label">Target Audience JSON Preview</div>
+        <div class="rl-json-box">${JSON.stringify(json, null, 2)}</div>
+      </div>`;
+  }
+
+  function renderBody() {
+    $('__rlaud_body').innerHTML = activeTab === 'Scanner' ? scannerHTML() : builderHTML();
+    $('__rl_rcount').textContent = rules.length;
+    bindEvents();
+  }
+
+  function bindEvents() {
+    $$('.rl-add-btn').forEach(btn => btn.addEventListener('click', () => {
+      try { addRule(JSON.parse(btn.dataset.item)); renderBody(); } catch(e){}
+    }));
+    $$('[data-remove]').forEach(btn => btn.addEventListener('click', () => {
+      rules = rules.filter(r => r.id !== +btn.dataset.remove); renderBody();
+    }));
+    $$('[data-combine]').forEach(btn => btn.addEventListener('click', () => {
+      const r = rules.find(r => r.id === +btn.dataset.combine);
+      if (r) { r.combine = r.combine === 'AND' ? 'OR' : 'AND'; renderBody(); }
+    }));
+    $$('[data-op]').forEach(sel => sel.addEventListener('change', () => {
+      const r = rules.find(r => r.id === +sel.dataset.op); if (r) r.op = sel.value;
+    }));
+    $$('[data-val]').forEach(inp => inp.addEventListener('input', () => {
+      const r = rules.find(r => r.id === +inp.dataset.val); if (r) r.value = inp.value;
+    }));
+    const clr = $('__rl_clear');
+    if (clr) clr.addEventListener('click', () => { rules = []; renderBody(); });
+    const cp = $('__rl_copy');
+    if (cp) cp.addEventListener('click', () => {
+      const j = exportJSON(); if (!j) return;
+      navigator.clipboard.writeText(JSON.stringify(j, null, 2)).then(() => {
+        cp.textContent = '✓ Copied to clipboard';
+        setTimeout(() => cp.textContent = '↗ Copy Target JSON', 2000);
+      });
+    });
+  }
+
+  function setTab(name) {
+    activeTab = name;
+    $$('.rl-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
+    renderBody();
+  }
+
+  $$('.rl-tab').forEach(tab => tab.addEventListener('click', () => setTab(tab.dataset.tab)));
+  renderBody();
+
+  // Controls
+  $('__rl_close').addEventListener('click', () => host.style.display = 'none');
+  $('__rl_min').addEventListener('click', () => {
+    const els = ['__rlaud_stats','__rlaud_tabs','__rlaud_body'].map(id => $(id));
+    const collapsed = els[0].style.display === 'none';
+    els.forEach(el => el.style.display = collapsed ? '' : 'none');
+  });
+  $('__rl_rescan').addEventListener('click', () => {
+    Object.assign(scanned, scan()); renderBody();
+  });
+
+  // Drag
+  let dragging = false, dragX = 0, dragY = 0;
+  $('__rlaud_header').addEventListener('mousedown', e => {
+    if (e.target.closest('.rl-icon-btn')) return;
+    const r = host.getBoundingClientRect();
+    dragging = true; dragX = e.clientX - r.left; dragY = e.clientY - r.top; e.preventDefault();
+  });
+  document.addEventListener('mousemove', e => {
+    if (!dragging) return;
+    host.style.right = 'auto';
+    host.style.left = (e.clientX - dragX) + 'px';
+    host.style.top  = (e.clientY - dragY) + 'px';
+  });
+  document.addEventListener('mouseup', () => dragging = false);
+
+  console.log('%c✓ LiftLab.Audience v2.0 · ramseyjlewis.com', 'color:#00d4c8;font-weight:700;font-size:13px');
+})();
