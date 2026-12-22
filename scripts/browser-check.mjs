@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import {runBrowserChecks} from './browser-harness.mjs';
 await runBrowserChecks(async b=>{
+ assert.equal(await b.evaluate('return getComputedStyle(document.body).backgroundColor'),'rgb(16, 24, 32)');
+ assert.equal(await b.evaluate('return getComputedStyle(document.querySelector(".primary")).backgroundColor'),'rgb(169, 215, 191)');
+ assert.equal(await b.evaluate('return getComputedStyle(document.querySelector(".primary")).color'),'rgb(16, 24, 32)');
  assert.equal(await b.disabled('#export'),true);
  await b.set('#name','Synthetic <img src=x>');
  await b.set('#signal-2','visitorType');await b.set('#value-2','returning');
@@ -12,7 +15,7 @@ await runBrowserChecks(async b=>{
  await b.set('#logic-3','OR');await b.set('#signal-4','cartItems');await b.set('#operator-4','at_least');await b.set('#value-4',2);
  await b.click('#preview');assert.equal(await b.disabled('#export'),false);
  const draft=JSON.parse(await b.download('#export','audienceharrier-draft.json'));
- assert.equal(draft.schema,'harrier-audience-draft/2');assert.equal(draft.vendorCompatibility,'unverified');assert.equal(draft.tree.children[1].logic,'OR');assert.equal(draft.tree.children[1].children[0].value,2);assert.equal(await b.count('#output img'),0);assert.match(await b.read('#mapping'),/Custom parameter/);assert.match(await b.read('#trace'),/2\.1 · Synthetic cart items/);await b.click('#traceSummary');assert.equal(await b.evaluate('return document.querySelector("#traceSummary").parentElement.open'),true);await b.screenshot('audience-desktop');
+ assert.equal(draft.schema,'harrier-audience-draft/2');assert.equal(draft.vendorCompatibility,'unverified');assert.equal(draft.tree.children[1].logic,'OR');assert.equal(draft.tree.children[1].children[0].value,2);assert.equal(await b.count('#output img'),0);assert.match(await b.read('#mapping'),/Custom parameter/);assert.match(await b.read('#trace'),/2\.1 · Synthetic cart items/);await b.click('#traceSummary');assert.equal(await b.evaluate('return document.querySelector("#traceSummary").parentElement.open'),true);await b.screenshot('audience-desktop');await b.evaluate('document.querySelector("#traceSummary").scrollIntoView({block:"center"})');await b.screenshot('audience-detail');
  await b.viewport(390,844,true);await b.layout(390);await b.screenshot('audience-mobile');
  await b.evaluate('Array.from(document.querySelectorAll("#rules button")).find(x=>x.textContent==="Remove group").click()');assert.equal(await b.disabled('#export'),true);
  await b.set('#name','');await b.click('#preview');assert.equal(await b.disabled('#export'),true);assert.match(await b.read('#status'),/audience name/);
