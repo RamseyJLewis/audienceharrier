@@ -1,0 +1,4 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {buildDraft} from '../demo/core.mjs';
+const r={signal:'pageType',operator:'equals',value:'product'};
+test('draft accepts bounded synthetic conditions and explicitly marks vendor mapping unverified',()=>{const d=buildDraft(' Sample ','AND',[r,{signal:'deviceType',operator:'not_equals',value:'desktop'}]);assert.equal(d.name,'Sample');assert.equal(d.conditions.length,2);assert.equal(d.vendorCompatibility,'unverified');assert.equal(d.source,'synthetic-fixture');});
+test('duplicates, unknown values, malformed logic, invalid names and excess rules refuse',()=>{for(const args of [['','AND',[r]],['x','X',[r]],['x','OR',[r,r]],['x','AND',[{...r,value:'secret'}]],['x','AND',[{...r,signal:'constructor'}]],['x','AND',[]],['x','AND',Array(13).fill(r)]])assert.throws(()=>buildDraft(...args));});
