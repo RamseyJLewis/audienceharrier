@@ -1,7 +1,8 @@
+import {reviewMapping} from './mapping-review.mjs';
 import {catalog,signalNames,operatorNames,createDraft,evaluateDraft,fixtures,LIMITS} from './core.mjs';
 const $=id=>document.getElementById(id);
 let draft=null,next=0;
-const invalidate=()=>{draft=null;$('export').disabled=true;$('output').textContent='Validate after editing.';$('status').textContent='';$('eligibility').textContent='';};
+const invalidate=()=>{draft=null;$('export').disabled=true;$('output').textContent='Validate after editing.';$('status').textContent='';$('eligibility').textContent='';$('mapping').textContent='';};
 function field(label,id,entries){const box=document.createElement('div'),l=document.createElement('label'),s=document.createElement('select');l.htmlFor=id;l.textContent=label;s.id=id;for(const [value,text] of entries){const o=document.createElement('option');o.value=String(value);o.textContent=text;s.append(o);}box.append(l,s);return {box,s};}
 function setOptions(select,entries){select.replaceChildren();for(const [value,text] of entries){const o=document.createElement('option');o.value=String(value);o.textContent=text;select.append(o);}}
 function count(kind){return $('rules').querySelectorAll('[data-kind="'+kind+'"]').length;}
@@ -36,6 +37,7 @@ $('preview').addEventListener('click',()=>{try{
  draft=createDraft($('name').value,$('rules').firstElementChild.readNode());
  $('output').textContent=JSON.stringify(draft,null,2);$('status').textContent='Validated neutral audience draft; no Adobe compatibility claim.';$('export').disabled=false;
  $('eligibility').textContent=Object.entries(fixtures).map(([name,v])=>name+': '+evaluateDraft(draft,v)).join('\n');
+ const review=reviewMapping(draft);$('mapping').textContent=review.conditions.map(c=>c.path+' · '+c.signal+' → '+c.category+' ('+c.status+')\n'+c.note).join('\n\n')+'\n\n'+review.grouping;
  }catch(e){invalidate();$('status').textContent=e.message;}});
 $('export').addEventListener('click',()=>{if(!draft)return;const url=URL.createObjectURL(new Blob([JSON.stringify(draft,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='audienceharrier-draft.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);$('status').textContent='Draft JSON export prepared.';});
 group($('rules'),1);

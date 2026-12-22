@@ -16,3 +16,9 @@ Legacy README documents a console-injected audience signal scanner and Adobe Tar
 
 ## Implementation update — neutral rule engine
 Implemented strict version 2 AST, bounded nested grouping, typed enum/numeric predicates, three-valued synthetic eligibility, JSON round-trip checks, nested composer UI and export invalidation on every edit. Static inventory of both legacy files confirms they need privacy review. Seven local Node tests pass including package checks. Adobe mapping, real-page capture and extension permissions remain unimplemented; browser/layout/keyboard acceptance remains open. No vendor contact or deployment.
+
+## Release checks — sprint 3
+- [x] Review candidate Adobe Target concepts against public vendor documentation; add a structured mapping-review advisory for the five fixture signals, with site contract and negation caveats. Neutral schema remains the only export. See [mapping review](docs/ADOBE-MAPPING-REVIEW.md).
+- [x] Nine local Node tests pass, including mapping advisory and explicit no-vendor-payload tests.
+- [x] Add real-browser CI gate for keyboard validation, nested typed rules, missing signals, local export, invalidation and narrow viewport. Retain synthetic screenshots for human review.
+- [ ] Verify exact commit browser CI; review accessibility; validate actual vendor API payloads and tenant semantics separately. Do not enable capture, remote integration or deployment.
