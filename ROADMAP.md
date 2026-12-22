@@ -22,3 +22,8 @@ Implemented strict version 2 AST, bounded nested grouping, typed enum/numeric pr
 - [x] Nine local Node tests pass, including mapping advisory and explicit no-vendor-payload tests.
 - [x] Add real-browser CI gate for keyboard validation, nested typed rules, missing signals, local export, invalidation and narrow viewport. Retain synthetic screenshots for human review.
 - [ ] Verify exact commit browser CI; review accessibility; validate actual vendor API payloads and tenant semantics separately. Do not enable capture, remote integration or deployment.
+
+## Sprint 4 — explainable synthetic eligibility
+- Each fixture now yields a bounded rule-by-rule explanation using the same validated AST evaluation: group precedence, path, predicate, observed synthetic value, match/no-match/unknown and reason.
+- The preview offers expandable explanations, invalidated with the draft on edits; the neutral vendor-unverified export is unchanged. No new inputs, capture, identifiers, API calls or storage.
+- 11 local tests pass, including nested AND/OR explanation, missing/negated signals and rejected unsafe fixture properties. Browser CI checks explanation visibility and edit invalidation; actual Adobe mapping and assistive technology review remain open.

@@ -19,3 +19,6 @@ The neutral export now uses an explicit recursive group/condition AST (up to 3 g
 A static inventory of both legacy files found cookie/identifier references, DOM access and HTML insertion. The legacy files remain unchanged, excluded from preview packaging, and must not be run on client pages. Real capture, Adobe export mapping and browser permissions are separate review milestones.
 
 The preview additionally shows a [documentation-backed Adobe mapping review](docs/ADOBE-MAPPING-REVIEW.md) per condition. It identifies candidate concepts and tenant-contract requirements, but does not produce an Adobe payload or verify eligibility in Target. Run `node --test tests/*.test.mjs`; with Chrome and matching ChromeDriver run `node scripts/browser-check.mjs`. CI retains synthetic screenshots separately from the browser-only preview.
+
+### Eligibility explanations
+The synthetic preview includes expandable rule-by-rule reasoning for each of the three fixed fixtures. Paths mirror the neutral draft and mapping review. Observations are from the predefined catalog only; missing signals are unknown. Real visitor eligibility and Adobe compatibility are not established.

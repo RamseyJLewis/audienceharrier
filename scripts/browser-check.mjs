@@ -5,14 +5,14 @@ await runBrowserChecks(async b=>{
  await b.set('#name','Synthetic <img src=x>');
  await b.set('#signal-2','visitorType');await b.set('#value-2','returning');
  await b.focus('#preview');await b.keyboard('\uE007');
- assert.match(await b.read('#eligibility'),/returningDesktop: match/);assert.match(await b.read('#eligibility'),/incomplete: unknown/);
+ assert.match(await b.read('#eligibility'),/returningDesktop: match/);assert.match(await b.read('#eligibility'),/incomplete: unknown/);assert.match(await b.read('#trace'),/Visitor type equals returning — unknown \(observed: absent\)/);
  assert.equal(await b.disabled('#export'),false);
  const addGroup=await b.evaluate('const e=Array.from(document.querySelectorAll("#rules button")).find(x=>x.textContent==="Add group");e.click();return true;');assert.ok(addGroup);
- assert.equal(await b.disabled('#export'),true);assert.equal(await b.count('[data-kind="group"]'),2);
+ assert.equal(await b.disabled('#export'),true);assert.equal(await b.read('#trace'),'');assert.equal(await b.count('[data-kind="group"]'),2);
  await b.set('#logic-3','OR');await b.set('#signal-4','cartItems');await b.set('#operator-4','at_least');await b.set('#value-4',2);
  await b.click('#preview');assert.equal(await b.disabled('#export'),false);
  const draft=JSON.parse(await b.download('#export','audienceharrier-draft.json'));
- assert.equal(draft.schema,'harrier-audience-draft/2');assert.equal(draft.vendorCompatibility,'unverified');assert.equal(draft.tree.children[1].logic,'OR');assert.equal(draft.tree.children[1].children[0].value,2);assert.equal(await b.count('#output img'),0);assert.match(await b.read('#mapping'),/Custom parameter/);await b.screenshot('audience-desktop');
+ assert.equal(draft.schema,'harrier-audience-draft/2');assert.equal(draft.vendorCompatibility,'unverified');assert.equal(draft.tree.children[1].logic,'OR');assert.equal(draft.tree.children[1].children[0].value,2);assert.equal(await b.count('#output img'),0);assert.match(await b.read('#mapping'),/Custom parameter/);assert.match(await b.read('#trace'),/2\.1 · Synthetic cart items/);await b.click('#traceSummary');assert.equal(await b.evaluate('return document.querySelector("#traceSummary").parentElement.open'),true);await b.screenshot('audience-desktop');
  await b.viewport(390,844,true);await b.layout(390);await b.screenshot('audience-mobile');
  await b.evaluate('Array.from(document.querySelectorAll("#rules button")).find(x=>x.textContent==="Remove group").click()');assert.equal(await b.disabled('#export'),true);
  await b.set('#name','');await b.click('#preview');assert.equal(await b.disabled('#export'),true);assert.match(await b.read('#status'),/audience name/);

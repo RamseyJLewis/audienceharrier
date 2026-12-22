@@ -67,18 +67,31 @@ export const fixtures=Object.freeze({
  mobileNew:Object.freeze({pageType:'homepage',deviceType:'mobile',visitorType:'new',locale:'pt-BR',cartItems:0}),
  incomplete:Object.freeze({pageType:'checkout',deviceType:'mobile'})
 });
-export function evaluateDraft(draft,fixture){
+// Evaluate the validated rule once and retain why each synthetic condition
+// matched, failed, or was unknown. No real visitor state is accepted.
+export function explainDraft(draft,fixture){
  const safe=parseDraft(draft),values=record(fixture,Object.keys(catalog),true);
  if(Object.entries(values).some(([signal,v])=>!validVal(signal,v)))throw Error('Unsupported synthetic fixture value.');
- function evaluate(node){
+ function visit(node,path){
   if(node.kind==='group'){
-   const outcomes=node.children.map(evaluate);
-   if(node.logic==='AND')return outcomes.includes('no-match')?'no-match':outcomes.includes('unknown')?'unknown':'match';
-   return outcomes.includes('match')?'match':outcomes.includes('unknown')?'unknown':'no-match';
+   const children=node.children.map((child,i)=>visit(child,[...path,i+1]));
+   const outcomes=children.map(child=>child.outcome);
+   const outcome=node.logic==='AND'
+     ?outcomes.includes('no-match')?'no-match':outcomes.includes('unknown')?'unknown':'match'
+     :outcomes.includes('match')?'match':outcomes.includes('unknown')?'unknown':'no-match';
+   const reason=node.logic==='AND'
+     ?outcome==='match'?'Every child matched.':outcome==='no-match'?'At least one child did not match.':'No child failed, but at least one is unknown.'
+     :outcome==='match'?'At least one child matched.':outcome==='no-match'?'Every child did not match.':'No child matched, but at least one is unknown.';
+   return {kind:'group',path:path.join('.')||'root',logic:node.logic,outcome,reason,children};
   }
-  if(!Object.hasOwn(values,node.signal))return 'unknown';
-  const v=values[node.signal], x=node.value;
-  return ({equals:()=>v===x,not_equals:()=>v!==x,at_least:()=>v>=x,at_most:()=>v<=x}[node.operator]())?'match':'no-match';
+  const {signal,operator,value:expected}=node;
+  const base={kind:'condition',path:path.join('.'),signal,operator,expected};
+  if(!Object.hasOwn(values,signal))return {...base,observed:null,outcome:'unknown',reason:'Signal absent from this synthetic fixture.'};
+  const observed=values[signal];
+  const matched=({equals:()=>observed===expected,not_equals:()=>observed!==expected,at_least:()=>observed>=expected,at_most:()=>observed<=expected}[operator]());
+  return {...base,observed,outcome:matched?'match':'no-match',reason:matched?'Condition satisfied.':'Condition not satisfied.'};
  }
- return evaluate(safe.tree);
+ const tree=visit(safe.tree,[]);
+ return {schema:'harrier-audience-eligibility/1',source:'synthetic-fixture',outcome:tree.outcome,tree};
 }
+export function evaluateDraft(draft,fixture){return explainDraft(draft,fixture).outcome;}
