@@ -1,0 +1,15 @@
+# AudienceHarrier — build roadmap
+
+## Current state
+Legacy README documents a console-injected audience signal scanner and Adobe Target JSON builder. The exact legacy script was not retrieved during initial review; inspect actual file names and behavior in the repo before altering it. The new `demo/` is an offline synthetic audience rule composer with versioned neutral JSON draft export. Adobe compatibility remains unverified.
+
+## Next sprint
+1. Inventory legacy script and establish a synthetic signal catalog; local read-only inspection of explicitly selected allowlisted signals only. No cookie values, ECID, profile IDs, personal info, full URLs, sensitive data-layer values, hidden form values or arbitrary getters. No automatic network requests, storage, telemetry or page mutation beyond opt-in tool UI.
+2. Build a pure versioned audience rule AST and validator, with explicit grouping / AND-OR semantics, type-specific operators, bounded rule depth/count, duplicate/invalid checks and safe handling of missing signals. Show eligibility/evidence limitations to practitioners.
+3. Verify each Adobe Target export mapping against current official API docs and isolated synthetic examples; distinguish supported/unsupported/unknown. Keep neutral draft export until validated. No automatic upload, API key, or vendor contact. Separate adapter and test matrices for at.js / Web SDK only where proven; don't claim cross-runtime compatibility without evidence.
+4. Package a least-permission extension or reviewed bookmarklet only after security review, explicit user gesture, authorized page scope and safe cleanup. Avoid unsafe HTML insertion, remote fonts/scripts, leaking page state, or broad background access.
+5. Build Harrier CX UX with accessible rule inputs, preview, clear warnings, export disabled until current draft validated, and keyboard/mobile tests. Use fixture-only demos for portfolio.
+
+## Acceptance
+- Tests for rule grammar, nesting limits, data sensitivity, malformed/unsupported vendor mappings, export roundtrip, shadow/host isolation, cancellation and teardown as applicable. No real-site/browser capture without explicit permission.
+- First draft: two Node tests passed for synthetic rules and invalid inputs; browser executable unavailable, so real-browser and Adobe mapping checks remain pending. No customer data or vendor request performed.
