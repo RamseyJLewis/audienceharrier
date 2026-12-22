@@ -12,3 +12,8 @@ The prior documentation describes a console tool for runtime signal scanning and
 - [Build roadmap](ROADMAP.md) · [Design and development instructions](AGENTS.md)
 
 Existing MIT licensing is unchanged.
+
+## Rule engine (version 2)
+The neutral export now uses an explicit recursive group/condition AST (up to 3 group levels, 6 groups and 12 conditions). AND/OR groups preserve nesting; allowed enum operators compare fixture values and the bounded integer cart-items fixture supports at-least/at-most. Strict plain data validation rejects unknown fields, malformed or duplicate siblings, accessors, cycles, and incompatible value types. The synthetic eligibility preview returns match/no-match/unknown using three-valued logic; missing data never becomes a not-equals match. JSON round-trip validation treats a v1 draft as unsupported rather than misinterpreting its grammar. This is an intentional preview schema version change, not an Adobe-compatible format.
+
+A static inventory of both legacy files found cookie/identifier references, DOM access and HTML insertion. The legacy files remain unchanged, excluded from preview packaging, and must not be run on client pages. Real capture, Adobe export mapping and browser permissions are separate review milestones.

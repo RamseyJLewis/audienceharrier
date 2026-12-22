@@ -1,9 +1,41 @@
-import {signals,signalNames,buildDraft} from './core.mjs';
+import {catalog,signalNames,operatorNames,createDraft,evaluateDraft,fixtures,LIMITS} from './core.mjs';
 const $=id=>document.getElementById(id);
-let draft=null;let next=0;
-const invalidate=()=>{draft=null;$('export').disabled=true;$('output').textContent='Preview again after editing.';$('status').textContent='';};
-function field(label,id,entries){const box=document.createElement('div');const l=document.createElement('label');l.htmlFor=id;l.textContent=label;const s=document.createElement('select');s.id=id;for(const [value,text] of entries){const o=document.createElement('option');o.value=value;o.textContent=text;s.append(o);}box.append(l,s);return{box,s};}
-function addRule(){const count=$('rules').children.length;if(count>=12){$('status').textContent='Maximum 12 conditions.';return;}const id=++next;const row=document.createElement('div');row.className='rule';const a=field('Signal','signal-'+id,Object.entries(signalNames));const b=field('Operator','operator-'+id,[['equals','Equals'],['not_equals','Does not equal']]);const v=field('Value','value-'+id,signals[a.s.value].map(x=>[x,x]));const refresh=()=>{v.s.replaceChildren(...signals[a.s.value].map(x=>{const o=document.createElement('option');o.value=x;o.textContent=x;return o;}));invalidate();};a.s.addEventListener('change',refresh);b.s.addEventListener('change',invalidate);v.s.addEventListener('change',invalidate);const remove=document.createElement('button');remove.type='button';remove.textContent='Remove';remove.className='danger';remove.setAttribute('aria-label','Remove condition '+id);remove.addEventListener('click',()=>{row.remove();invalidate();});row.append(a.box,b.box,v.box,remove);$('rules').append(row);invalidate();}
-$('add').addEventListener('click',addRule);$('name').addEventListener('input',invalidate);$('logic').addEventListener('change',invalidate);
-$('preview').addEventListener('click',()=>{try{const rules=Array.from($('rules').children).map(r=>{const [signal,operator,value]=r.querySelectorAll('select');return{signal:signal.value,operator:operator.value,value:value.value};});draft=buildDraft($('name').value,$('logic').value,rules);$('output').textContent=JSON.stringify(draft,null,2);$('status').textContent='Draft passed local validation.';$('export').disabled=false;}catch(e){invalidate();$('status').textContent=e.message;}});
-$('export').addEventListener('click',()=>{if(!draft)return;const file=new Blob([JSON.stringify(draft,null,2)],{type:'application/json'});const url=URL.createObjectURL(file);const a=document.createElement('a');a.href=url;a.download='audienceharrier-draft.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);$('status').textContent='Draft JSON export prepared.';});addRule();
+let draft=null,next=0;
+const invalidate=()=>{draft=null;$('export').disabled=true;$('output').textContent='Validate after editing.';$('status').textContent='';$('eligibility').textContent='';};
+function field(label,id,entries){const box=document.createElement('div'),l=document.createElement('label'),s=document.createElement('select');l.htmlFor=id;l.textContent=label;s.id=id;for(const [value,text] of entries){const o=document.createElement('option');o.value=String(value);o.textContent=text;s.append(o);}box.append(l,s);return {box,s};}
+function setOptions(select,entries){select.replaceChildren();for(const [value,text] of entries){const o=document.createElement('option');o.value=String(value);o.textContent=text;select.append(o);}}
+function count(kind){return $('rules').querySelectorAll('[data-kind="'+kind+'"]').length;}
+function button(label,action,kind=''){const b=document.createElement('button');b.type='button';b.textContent=label;b.className=kind;b.addEventListener('click',action);return b;}
+function condition(container){
+ if(count('condition')>=LIMITS.conditions){$('status').textContent='Maximum 12 conditions.';return;}
+ const id=++next,row=document.createElement('div');row.className='rule';row.dataset.kind='condition';
+ const a=field('Signal','signal-'+id,Object.entries(signalNames)),b=field('Operator','operator-'+id,[]),v=field('Value','value-'+id,[]);
+ function refresh(){const entry=catalog[a.s.value];setOptions(b.s,entry.operators.map(x=>[x,operatorNames[x]]));setOptions(v.s,entry.values.map(x=>[x,String(x)]));invalidate();}
+ a.s.addEventListener('change',refresh);b.s.addEventListener('change',invalidate);v.s.addEventListener('change',invalidate);
+ row.append(a.box,b.box,v.box,button('Remove condition',()=>{row.remove();invalidate();},'danger'));
+ row.readNode=()=>({kind:'condition',signal:a.s.value,operator:b.s.value,value:catalog[a.s.value].type==='integer'?Number(v.s.value):v.s.value});
+ container.append(row);refresh();
+}
+function group(container,depth){
+ if(depth>LIMITS.depth||count('group')>=LIMITS.groups||count('condition')>=LIMITS.conditions){$('status').textContent='Group depth or count limit reached.';return;}
+ const id=++next,el=document.createElement('fieldset');el.className='rule-group';el.dataset.kind='group';
+ const legend=document.createElement('legend');legend.textContent=depth===1?'Root group':'Nested group '+id;
+ const logic=field('Match logic','logic-'+id,[['AND','All conditions (AND)'],['OR','Any condition (OR)']]);
+ logic.s.addEventListener('change',invalidate);
+ const children=document.createElement('div');children.className='stack group-children';
+ const actions=document.createElement('div');actions.className='actions';
+ actions.append(button('Add condition',()=>condition(children)));
+ if(depth<LIMITS.depth)actions.append(button('Add group',()=>group(children,depth+1)));
+ if(depth>1)actions.append(button('Remove group',()=>{el.remove();invalidate();},'danger'));
+ el.append(legend,logic.box,children,actions);
+ el.readNode=()=>({kind:'group',logic:logic.s.value,children:Array.from(children.children).map(node=>node.readNode())});
+ container.append(el);condition(children);invalidate();
+}
+$('name').addEventListener('input',invalidate);
+$('preview').addEventListener('click',()=>{try{
+ draft=createDraft($('name').value,$('rules').firstElementChild.readNode());
+ $('output').textContent=JSON.stringify(draft,null,2);$('status').textContent='Validated neutral audience draft; no Adobe compatibility claim.';$('export').disabled=false;
+ $('eligibility').textContent=Object.entries(fixtures).map(([name,v])=>name+': '+evaluateDraft(draft,v)).join('\n');
+ }catch(e){invalidate();$('status').textContent=e.message;}});
+$('export').addEventListener('click',()=>{if(!draft)return;const url=URL.createObjectURL(new Blob([JSON.stringify(draft,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='audienceharrier-draft.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);$('status').textContent='Draft JSON export prepared.';});
+group($('rules'),1);

@@ -13,3 +13,6 @@ Legacy README documents a console-injected audience signal scanner and Adobe Tar
 ## Acceptance
 - Tests for rule grammar, nesting limits, data sensitivity, malformed/unsupported vendor mappings, export roundtrip, shadow/host isolation, cancellation and teardown as applicable. No real-site/browser capture without explicit permission.
 - First draft: two Node tests passed for synthetic rules and invalid inputs; browser executable unavailable, so real-browser and Adobe mapping checks remain pending. No customer data or vendor request performed.
+
+## Implementation update — neutral rule engine
+Implemented strict version 2 AST, bounded nested grouping, typed enum/numeric predicates, three-valued synthetic eligibility, JSON round-trip checks, nested composer UI and export invalidation on every edit. Static inventory of both legacy files confirms they need privacy review. Seven local Node tests pass including package checks. Adobe mapping, real-page capture and extension permissions remain unimplemented; browser/layout/keyboard acceptance remains open. No vendor contact or deployment.
