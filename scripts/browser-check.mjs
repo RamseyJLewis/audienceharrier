@@ -31,7 +31,10 @@ await runBrowserChecks(async b=>{
  await b.chooseFile('#openDraft','not-a-draft.json','person@example.invalid');await b.waitFor('#loadStatus',/not valid JSON.*unchanged/);assert.doesNotMatch(await b.read('#loadStatus'),/person@/);
  assert.equal(await b.count('[data-kind="condition"]'),5);
  await b.chooseFile('#openDraft','saved.json',saved);await b.waitFor('#loadStatus',/Draft opened/);await b.click('#preview');assert.deepEqual(JSON.parse(await b.read('#output')),draft);
- await b.click('#undo');assert.equal(await b.count('[data-kind="condition"]'),5);assert.equal(await b.hidden('#undo'),true);assert.equal(await b.active(),'name');
+ // Edits made after a load survive undoing it.
+ await b.set('#name','Edited after loading');await b.click('#undo');assert.equal(await b.count('[data-kind="condition"]'),5);assert.match(await b.read('#loadStatus'),/your edits to them are kept/);
+ assert.equal(await b.read('#undo'),'Return to loaded rules');assert.equal(await b.active(),'undo');
+ await b.click('#undo');assert.equal(await b.evaluate('return document.querySelector("#name").value'),'Edited after loading');assert.equal(await b.count('[data-kind="condition"]'),2);assert.equal(await b.read('#undo'),'Undo load');
  await b.chooseFile('#openDraft','saved.json',saved);await b.waitFor('#loadStatus',/Draft opened/);await b.click('#preview');
  await b.viewport(390,844,true);await b.layout(390);await b.screenshot('audience-mobile');
  await b.evaluate('Array.from(document.querySelectorAll("#rules button")).find(x=>x.textContent==="Remove group").click()');assert.equal(await b.disabled('#export'),true);

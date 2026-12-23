@@ -57,15 +57,16 @@ function group(container,depth,node=null){
  else condition(children);
  invalidate();
 }
-// Loading replaces the current rules, so the previous ones stay one click away.
-let previous=null,fileRequest=0;
+// Loading replaces the current rules, so the other version stays one click away.
+// Switching swaps the two, including any edits, so nothing is discarded.
+let previous=null,showingLoaded=false,fileRequest=0;
 const snapshot=()=>({name:$('name').value,tree:$('rules').firstElementChild.readNode()});
 function load({name,tree},message){
  $('rules').replaceChildren();$('name').value=name;group($('rules'),1,tree);
- $('undo').hidden=!previous;$('loadStatus').textContent=message;
+ $('undo').hidden=!previous;$('undo').textContent=showingLoaded?'Undo load':'Return to loaded rules';$('loadStatus').textContent=message;
 }
 for(const {id,name} of examples){const o=document.createElement('option');o.value=id;o.textContent=name;$('example').append(o);}
-$('loadExample').addEventListener('click',()=>{fileRequest++;const chosen=examples.find(e=>e.id===$('example').value);previous=snapshot();load(chosen,'Example loaded. Validate it to see the results.');});
+$('loadExample').addEventListener('click',()=>{fileRequest++;const chosen=examples.find(e=>e.id===$('example').value);previous=snapshot();showingLoaded=true;load(chosen,'Example loaded. Validate it to see the results.');});
 $('openDraft').addEventListener('change',async()=>{
  const input=$('openDraft'),file=input.files[0];if(!file)return;
  const request=++fileRequest;
@@ -74,11 +75,11 @@ $('openDraft').addEventListener('change',async()=>{
   let bytes;try{bytes=await file.arrayBuffer();}catch{throw Error('The file could not be read.');}
   // A newer choice wins if two files are opened in quick succession.
   if(request!==fileRequest)return;
-  const opened=readDraftFile(bytes);previous=snapshot();load(opened,'Draft opened. Validate it to see the results.');
+  const opened=readDraftFile(bytes);previous=snapshot();showingLoaded=true;load(opened,'Draft opened. Validate it to see the results.');
  }catch(e){if(request===fileRequest)$('loadStatus').textContent='Draft not opened. '+e.message+' Your current rules are unchanged.';}
  finally{if(request===fileRequest)input.value='';}
 });
-$('undo').addEventListener('click',()=>{fileRequest++;const restore=previous;previous=null;load(restore,'Previous rules restored.');$('name').focus();});
+$('undo').addEventListener('click',()=>{fileRequest++;const restore=previous;previous=snapshot();showingLoaded=!showingLoaded;load(restore,showingLoaded?'Loaded rules restored, with your edits.':'Previous rules restored. The loaded rules and your edits to them are kept.');$('undo').focus();});
 $('capabilities').replaceChildren(...capabilities.map(({name,status,detail})=>{
  const li=document.createElement('li'),title=document.createElement('strong'),tag=document.createElement('span'),text=document.createElement('p');
  title.textContent=name;tag.textContent=statusLabels[status];tag.className='tag '+status;text.textContent=detail;li.append(title,tag,text);return li;

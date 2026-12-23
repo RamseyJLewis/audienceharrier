@@ -60,5 +60,5 @@ Advisory v2 flags same-parameter AND across group branches (default Adobe catego
 
 ## Sprint 11 — reopen drafts and start from examples
 - [x] A saved draft reopens in the composer after strict validation. Files are limited to 64 KB, read on the device, and never echoed in errors.
-- [x] Six examples load from the scenario library. Loading can be undone once.
+- [x] Six examples load from the scenario library. Undoing a load keeps edits made to either version, until the next load.
 - [ ] Drafts are not stored in the browser. Saving still means exporting a file.
