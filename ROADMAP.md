@@ -57,3 +57,8 @@ Advisory v2 flags same-parameter AND across group branches (default Adobe catego
 - [x] A pure capture policy with synthetic-only origins, fixed refusal codes and tests for over-collection, unsafe objects, navigation, expiry and reuse. Not connected or packaged.
 - [x] `demo/capabilities.mjs` is the single register of verified, advisory, proposed and unbuilt functionality, shown in the preview. Tests stop vendor or capture work from being marked verified.
 - [ ] Security review of the policy, then a separate decision on whether to build an extension prototype for a synthetic page.
+
+## Sprint 11 — reopen drafts and start from examples
+- [x] A saved draft reopens in the composer after strict validation. Files are limited to 64 KB, read on the device, and never echoed in errors.
+- [x] Six examples load from the scenario library. Loading can be undone once.
+- [ ] Drafts are not stored in the browser. Saving still means exporting a file.

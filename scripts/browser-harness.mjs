@@ -89,6 +89,13 @@ export async function runBrowserChecks(checks){
    await eventually(async()=>{try{await readFile(join(downloads,filename));return true;}catch{return false;}},'download '+filename);
    return await readFile(join(downloads,filename),'utf8');
   };
+  // Choose real files through the browser, as a person would.
+  const chooseFile=async(selector,name,text)=>{
+   const path=join(tmp,name);await writeFile(path,text);
+   const element=await api('POST','/element',{using:'css selector',value:selector});
+   await api('POST','/element/'+Object.values(element)[0]+'/value',{text:path});
+  };
+  const waitFor=(selector,pattern)=>eventually(async()=>pattern.test(await read(selector)),selector+' '+pattern);
   const print=async(name)=>{
    const pdf=await api('POST','/print',{orientation:'portrait',background:false,shrinkToFit:true});
    const bytes=Buffer.from(pdf,'base64');assert.equal(bytes.subarray(0,5).toString(),'%PDF-');assert.ok(bytes.length>1000);if(name)captures.set(name+'.pdf',bytes);
@@ -104,7 +111,7 @@ export async function runBrowserChecks(checks){
   await viewport(1280,900);await goto();
   assert.ok((await evaluate('return document.title')).includes('Harrier'));
   await layout(1280);
-  await checks({evaluate,click,set,read,disabled,hidden,count,viewport,layout,keyboard,focus,active,download,print,screenshot,cdp,goto,localOnly});
+  await checks({evaluate,click,set,read,disabled,hidden,count,viewport,layout,keyboard,focus,active,download,chooseFile,waitFor,print,screenshot,cdp,goto,localOnly});
   await localOnly();assert.ok(requested.includes('index.html'));
   if(process.env.BROWSER_EVIDENCE_DIR){const out=process.env.BROWSER_EVIDENCE_DIR;await mkdir(out);for(const [name,bytes] of captures){assert.match(name,/^[a-z0-9-]+\.(png|pdf)$/);await writeFile(join(out,name),bytes,{flag:'wx'});}}
   console.log('Synthetic real-browser checks passed: '+created.capabilities.browserVersion);

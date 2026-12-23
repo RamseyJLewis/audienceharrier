@@ -31,5 +31,8 @@ After validation, the preview describes the rule in plain language and tests it 
 ### Synthetic scenarios
 [fixtures/signal-scenarios.json](fixtures/signal-scenarios.json) holds hand-written audiences, signal snapshots and expected results. In the preview, “Try a synthetic visitor” evaluates a visitor assembled from catalog values. Nothing is read from a page.
 
+### Reopening drafts
+Open a saved draft or load an example from the top of the composer. Loading replaces the current rules and can be undone once. Files are read on the device and are not uploaded or stored.
+
 ### What is verified
 The preview lists each capability as verified on synthetic data, advisory, proposed or not built. The source is [demo/capabilities.mjs](demo/capabilities.mjs). Nothing is verified in Adobe Target or on a real site. See [proposed decisions](docs/DECISIONS.md).

@@ -1,6 +1,7 @@
 import {reviewMapping} from './mapping-review.mjs';
 import {analyzeDraft,describeDraft,summarizeOutcome} from './audience-analysis.mjs';
 import {capabilities,statusLabels} from './capabilities.mjs';
+import {MAX_DRAFT_BYTES,examples,readDraftFile} from './drafts.mjs';
 import {catalog,signalNames,operatorNames,createDraft,explainDraft,fixtures,LIMITS} from './core.mjs';
 const $=id=>document.getElementById(id);
 let draft=null,next=0;
@@ -25,7 +26,7 @@ function field(label,id,entries){const box=document.createElement('div'),l=docum
 function setOptions(select,entries){select.replaceChildren();for(const [value,text] of entries){const o=document.createElement('option');o.value=String(value);o.textContent=text;select.append(o);}}
 function count(kind){return $('rules').querySelectorAll('[data-kind="'+kind+'"]').length;}
 function button(label,action,kind=''){const b=document.createElement('button');b.type='button';b.textContent=label;b.className=kind;b.addEventListener('click',action);return b;}
-function condition(container){
+function condition(container,node=null){
  if(count('condition')>=LIMITS.conditions){$('status').textContent='Maximum 12 conditions.';return;}
  const id=++next,row=document.createElement('div');row.className='rule';row.dataset.kind='condition';row.setAttribute('role','group');
  const a=field('Signal','signal-'+id,Object.entries(signalNames)),b=field('Operator','operator-'+id,[]),v=field('Value','value-'+id,[]);
@@ -33,9 +34,12 @@ function condition(container){
  a.s.addEventListener('change',refresh);b.s.addEventListener('change',invalidate);v.s.addEventListener('change',invalidate);
  row.append(a.box,b.box,v.box,button('Remove condition',()=>removeAndFocus(row),'danger'));
  row.readNode=()=>({kind:'condition',signal:a.s.value,operator:b.s.value,value:catalog[a.s.value].type==='integer'?Number(v.s.value):v.s.value});
- container.append(row);refresh();
+ container.append(row);
+ if(node)a.s.value=node.signal;
+ refresh();
+ if(node){b.s.value=node.operator;v.s.value=String(node.value);}
 }
-function group(container,depth){
+function group(container,depth,node=null){
  if(depth>LIMITS.depth||count('group')>=LIMITS.groups||count('condition')>=LIMITS.conditions){$('status').textContent='Group depth or count limit reached.';return;}
  const id=++next,el=document.createElement('fieldset');el.className='rule-group';el.dataset.kind='group';
  const legend=document.createElement('legend');
@@ -48,8 +52,33 @@ function group(container,depth){
  if(depth>1)actions.append(button('Remove group',()=>removeAndFocus(el),'danger'));
  el.append(legend,logic.box,children,actions);
  el.readNode=()=>({kind:'group',logic:logic.s.value,children:Array.from(children.children).map(node=>node.readNode())});
- container.append(el);condition(children);invalidate();
+ container.append(el);
+ if(node){logic.s.value=node.logic;for(const child of node.children)child.kind==='group'?group(children,depth+1,child):condition(children,child);}
+ else condition(children);
+ invalidate();
 }
+// Loading replaces the current rules, so the previous ones stay one click away.
+let previous=null,fileRequest=0;
+const snapshot=()=>({name:$('name').value,tree:$('rules').firstElementChild.readNode()});
+function load({name,tree},message){
+ $('rules').replaceChildren();$('name').value=name;group($('rules'),1,tree);
+ $('undo').hidden=!previous;$('loadStatus').textContent=message;
+}
+for(const {id,name} of examples){const o=document.createElement('option');o.value=id;o.textContent=name;$('example').append(o);}
+$('loadExample').addEventListener('click',()=>{fileRequest++;const chosen=examples.find(e=>e.id===$('example').value);previous=snapshot();load(chosen,'Example loaded. Validate it to see the results.');});
+$('openDraft').addEventListener('change',async()=>{
+ const input=$('openDraft'),file=input.files[0];if(!file)return;
+ const request=++fileRequest;
+ try{
+  if(file.size>MAX_DRAFT_BYTES)throw Error('The file is larger than 64 KB.');
+  let bytes;try{bytes=await file.arrayBuffer();}catch{throw Error('The file could not be read.');}
+  // A newer choice wins if two files are opened in quick succession.
+  if(request!==fileRequest)return;
+  const opened=readDraftFile(bytes);previous=snapshot();load(opened,'Draft opened. Validate it to see the results.');
+ }catch(e){if(request===fileRequest)$('loadStatus').textContent='Draft not opened. '+e.message+' Your current rules are unchanged.';}
+ finally{if(request===fileRequest)input.value='';}
+});
+$('undo').addEventListener('click',()=>{fileRequest++;const restore=previous;previous=null;load(restore,'Previous rules restored.');$('name').focus();});
 $('capabilities').replaceChildren(...capabilities.map(({name,status,detail})=>{
  const li=document.createElement('li'),title=document.createElement('strong'),tag=document.createElement('span'),text=document.createElement('p');
  title.textContent=name;tag.textContent=statusLabels[status];tag.className='tag '+status;text.textContent=detail;li.append(title,tag,text);return li;
