@@ -8,13 +8,17 @@ export const VALUE_LENGTH=64;
 export const termSignals=Object.freeze(['pageType','locale','cartItems']);
 const UNSAFE=/[\p{Cc}\p{Cs}\u200e\u200f\u2028-\u202e\u2066-\u2069\ufeff]/u;
 const PERSONAL=/@|:\/\/|\d(?:[\s().-]*\d){6}/;
-const isNumber=text=>/^[+-]?(\d+\.?\d*|\.\d+)$/.test(text);
-// Two values that Target might treat as equal cannot stand for different things.
-const comparable=text=>isNumber(text)?'number:'+Number(text):'text:'+text.toLowerCase();
+const isNumber=text=>/^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(text);
+// How Target compares text is not verified. Values that look alike are therefore
+// refused: same letters in another case, width, accent encoding or spacing, hidden
+// characters, or the same number. This is deliberately strict, not Target's own rule.
+const folded=text=>text.normalize('NFKC').replace(/\p{Default_Ignorable_Code_Point}/gu,'').replace(/\s+/g,' ').trim();
+const comparable=text=>{const f=folded(text);return isNumber(f)?'number:'+Number(f):'text:'+f.toUpperCase().toLowerCase().normalize('NFKC');};
 function siteValue(signal,value){
  const where=signalNames[signal]+': ';
- if(typeof value!=='string'||!value||value!==value.trim()||value.length>VALUE_LENGTH||UNSAFE.test(value))throw Error(where+'each site value needs 1–64 plain characters.');
- if(PERSONAL.test(value))throw Error(where+'a site value looks like an address, link or long number. Use category values only.');
+ if(typeof value!=='string'||!value||value!==value.trim()||value.length>VALUE_LENGTH||UNSAFE.test(value)||!folded(value))throw Error(where+'each site value needs 1–64 plain characters.');
+ // Catches obvious patterns only. A name typed as a value looks like any other text.
+ if(PERSONAL.test(value)||PERSONAL.test(folded(value)))throw Error(where+'a site value looks like an address, link or long number. Use category values only.');
  return value;
 }
 export function parseTerms(value){
@@ -33,7 +37,7 @@ export function parseTerms(value){
    if(!Object.hasOwn(listed,name))continue;
    values[name]=siteValue(signal,listed[name]);
    const key=comparable(values[name]);
-   if(seen.has(key))throw Error(signalNames[signal]+': two values are the same on your site, so a rule could not tell them apart.');
+   if(seen.has(key))throw Error(signalNames[signal]+': two site values are the same or look too alike to tell apart safely.');
    seen.add(key);
   }
   terms[signal]={parameter,values};

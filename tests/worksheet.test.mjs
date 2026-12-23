@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {catalog,createDraft,evaluateDraft} from '../demo/core.mjs';
 import {examples} from '../demo/drafts.mjs';
 import {buildWorksheet,planTestVisitors} from '../demo/worksheet.mjs';
+import {TERMS_SCHEMA} from '../demo/site-terms.mjs';
+const terms={schema:TERMS_SCHEMA,source:'entered-by-hand',terms:{pageType:{parameter:'page.template',values:{product:'PDP',homepage:'Home',checkout:'Checkout'}},locale:{parameter:'siteLocale',values:{'en-US':'us','en-GB':'uk','pt-BR':'br'}},cartItems:{parameter:'cartCount'}}};
 const c=(signal,operator,value)=>({kind:'condition',signal,operator,value});
 const g=(logic,...children)=>({kind:'group',logic,children});
 const example=id=>{const e=examples.find(x=>x.id===id);return createDraft(e.name,e.tree);};
@@ -96,7 +98,7 @@ test('correlated rules are reported as untested without claiming every visitor i
 test('a fully testable audience keeps its sign-off list',()=>{
  for(const {name,tree,id} of examples.filter(e=>e.id!=='contradiction')){
   const draft=createDraft(name,tree);assert.equal(planTestVisitors(draft).readyForSignOff,true,id);
-  const text=buildWorksheet(draft);assert.match(text,signOff);assert.doesNotMatch(text,/Do not sign off/);
+  const text=buildWorksheet(draft,terms);assert.match(text,signOff);assert.doesNotMatch(text,/Do not sign off/);
  }
 });
 test('the worksheet never presents itself as Adobe-ready',()=>{

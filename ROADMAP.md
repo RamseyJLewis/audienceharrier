@@ -71,6 +71,7 @@ Advisory v2 flags same-parameter AND across group branches (default Adobe catego
 
 ## Sprint 13 — site names in the worksheet
 - [x] A team can type in its own parameter names and category values for page type, locale and cart items. The worksheet uses them and lists every name still missing.
-- [x] Identifier-like parameters, addresses, links and long numbers are refused. Values that Target might treat as equal cannot stand for different things.
+- [x] Identifier-like parameters, addresses, links and long numbers are refused. Values that look alike in case, width, accents, spacing or number form are refused. These checks catch obvious patterns only and are not Adobe's comparison rules.
+- [x] Sign-off stays blocked while a parameter name or a value needed by a rule or test visitor is missing.
 - [x] Site names are saved in their own file. The neutral draft format is unchanged and never contains them.
 - [ ] The categories are still fixed. Signals or values outside the catalog need a new draft version.

@@ -24,10 +24,10 @@ await runBrowserChecks(async b=>{
  const draft=JSON.parse(await b.download('#export','signalharrier-draft.json'));
  assert.equal(draft.schema,'harrier-audience-draft/2');assert.equal(draft.vendorCompatibility,'unverified');assert.equal(draft.tree.children[1].logic,'OR');assert.equal(draft.tree.children[1].children[0].value,2);assert.equal(await b.count('#output img'),0);assert.match(await b.read('#mapping'),/Custom parameter/);assert.match(await b.read('#trace'),/2\.1 · Synthetic cart items/);await b.click('#traceSummary');assert.equal(await b.evaluate('return document.querySelector("#traceSummary").parentElement.open'),true);await b.screenshot('audience-desktop');await b.evaluate('document.querySelector("#traceSummary").scrollIntoView({block:"center"})');await b.screenshot('audience-detail');
  const guide=await b.download('#worksheet','signalharrier-worksheet.md');
- assert.match(guide,/^# Audience worksheet: Synthetic \\<img src=x\\>\n/);assert.match(guide,/not an Adobe import file/);assert.match(guide,/\| Synthetic cart items \(0–5\) \|/);assert.match(await b.read('#testVisitors'),/test visitors cover every condition/);
+ assert.match(guide,/^# Audience worksheet: Synthetic \\<img src=x\\>\n/);assert.match(guide,/not an Adobe import file/);assert.match(guide,/\| Synthetic cart items \(0–5\) \|/);assert.match(await b.read('#testVisitors'),/cannot be signed off yet.*site names are missing/);
  // Site names reach the worksheet, never the neutral draft, and mistakes are explained.
  await b.set('#term-cartItems','customer.email');await b.click('#preview');assert.equal(await b.disabled('#export'),true);assert.match(await b.read('#termsStatus'),/identifier or personal data/);
- await b.set('#term-cartItems','cartCount');await b.click('#preview');assert.deepEqual(JSON.parse(await b.read('#output')),draft);
+ await b.set('#term-cartItems','cartCount');await b.click('#preview');assert.match(await b.read('#testVisitors'),/test visitors cover every condition/);assert.deepEqual(JSON.parse(await b.read('#output')),draft);
  assert.match(await b.download('#worksheet','signalharrier-worksheet.md'),/\| cartCount \| 2 \|/);
  const names=await b.download('#saveTerms','signalharrier-site-names.json');
  await b.set('#term-cartItems','');await b.chooseFile('#openDraft','names.json',names);await b.waitFor('#loadStatus',/Site names opened/);
