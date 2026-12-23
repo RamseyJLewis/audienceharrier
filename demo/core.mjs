@@ -15,6 +15,7 @@ function record(value,expected,optional=false){
  return Object.fromEntries(keys.map(k=>[k,d[k].value]));
 }
 function list(value,max){
+ if(Array.isArray(value)&&value.length===0)throw Error('Every group needs at least one condition or group.');
  if(!Array.isArray(value)||Object.getPrototypeOf(value)!==Array.prototype||value.length<1||value.length>max)throw Error('Invalid group size.');
  const d=Object.getOwnPropertyDescriptors(value);
  if(Reflect.ownKeys(d).length!==value.length+1)throw Error('Sparse or malformed group.');
@@ -48,9 +49,12 @@ export function validateTree(root){
  if(tree.kind!=='group'||state.conditions<1)throw Error('Root must be a nonempty group.');
  return tree;
 }
+// Control, line-separator, bidirectional-override, byte-order and unpaired surrogate
+// characters can disguise an exported name. Joiners used by real scripts stay allowed.
+const UNSAFE_NAME=/[\p{Cc}\p{Cs}\u200e\u200f\u2028-\u202e\u2066-\u2069\ufeff]/u;
 export function createDraft(name,tree){
  const clean=typeof name==='string'?name.trim():'';
- if(!clean||clean.length>100||/[\u0000-\u001f\u007f]/u.test(clean))throw Error('Enter an audience name (1–100 characters, no control characters).');
+ if(!clean||clean.length>100||UNSAFE_NAME.test(clean))throw Error('Enter an audience name (1–100 characters, no control or text-direction characters).');
  return {schema:SCHEMA,name:clean,tree:validateTree(tree),source:'synthetic-fixture',vendorCompatibility:'unverified'};
 }
 // Compatibility wrapper for the original flat composer; export format is now version 2.

@@ -10,7 +10,7 @@ Build the allowlisted preview with `node scripts/build-preview.mjs`, serve only 
 ## Legacy prototype
 The prior documentation describes a console tool for runtime signal scanning and a Target audience export. Its actual implementation and mappings need review before use. Do not run on real/client pages or read/export cookies, personal/profile IDs or sensitive runtime values.
 
-- Tests: `node --test tests/smoke.test.mjs`
+- Tests: `node --test tests/*.test.mjs`
 - [Build roadmap](ROADMAP.md) · [Design and development instructions](AGENTS.md)
 
 Existing MIT licensing is unchanged.

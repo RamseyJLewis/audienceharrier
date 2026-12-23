@@ -35,3 +35,8 @@ Implemented strict version 2 AST, bounded nested grouping, typed enum/numeric pr
 
 ## Sprint 6 — compatibility matrix and proposed privacy capture boundary
 Advisory v2 flags same-parameter AND across group branches (default Adobe category multi-value behavior differs; custom expression requires review). All 12 neutral signal/operator pairs and 206 present-value combinations, missing data and unsafe-field examples tested. Local suite 15 passed. See [public-documentation compatibility review](docs/ADOBE-MAPPING-REVIEW.md) and [proposed capture design](docs/PRIVACY-CAPTURE-DESIGN.md). Neutral export still the only export; no live capture, extension, Adobe payload, vendor account or deployment.
+
+## Sprint 7 — independent review remediation
+- [x] Advisory v3 flags OR across different signals and OR over negated or numeric conditions, names candidate evaluators, and states that no desktop option was found.
+- [x] Audience names reject bidirectional overrides, line separators and unpaired surrogates. Empty groups give an actionable message.
+- [ ] Every Adobe mapping remains unverified against a tenant.

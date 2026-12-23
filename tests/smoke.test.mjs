@@ -30,3 +30,8 @@ test('group depth, count, cycles, empty groups and unsafe accessors are rejected
 test('catalog values cannot be mutated and neutral draft rejects claimed vendor compatibility',()=>{
  assert.throws(()=>catalog.pageType.values.push('private'));const d=buildDraft('x','AND',[r]);assert.throws(()=>parseDraft({...d,vendorCompatibility:'verified'}));assert.throws(()=>parseDraft({...d,schema:'harrier-audience-draft/1'}));
 });
+test('names that could disguise an export are rejected while ordinary scripts and emoji are kept',()=>{
+ for(const name of ['a\u202eb','a\u2066b','a\u200fb','a\u2028b','a\ufeffb','a\ud800','a\u0085b','a\u0000b'])assert.throws(()=>buildDraft(name,'AND',[r]),/audience name/);
+ for(const name of ['Visiteurs récurrents','戻り顧客','عملاء عائدون','می‌خواهم','Family 👨‍👩‍👧'])assert.equal(buildDraft(name,'AND',[r]).name,name);
+});
+test('an empty nested group explains what to fix',()=>assert.throws(()=>createDraft('x',group('AND',condition('pageType','equals','product'),group('OR'))),/at least one condition or group/));
