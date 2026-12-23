@@ -26,11 +26,7 @@ The preview additionally shows a [documentation-backed Adobe mapping review](doc
 The synthetic preview includes expandable rule-by-rule reasoning for each of the three fixed fixtures. Paths mirror the neutral draft and mapping review. Observations are from the predefined catalog only; missing signals are unknown. Real visitor eligibility and Adobe compatibility are not established. The [proposed privacy capture design](docs/PRIVACY-CAPTURE-DESIGN.md) is a separate reviewed milestone, not permission to capture.
 
 ### Audience checks
-<<<<<<< HEAD
-After validation, the preview describes the rule in plain language and tests it against every synthetic value combination. It reports rules that can never match, match everything, or have no effect. The combination count is not an audience size, reach or traffic estimate.
+After validation, the preview describes the rule in plain language and tests it against every synthetic value combination. It reports rules that can never match, match everything, or have no effect. Findings cover the declared signal types only: one text value, or a whole number from zero up for cart items. The combination count is not an audience size, reach or traffic estimate.
 
 ### Synthetic scenarios
 [fixtures/signal-scenarios.json](fixtures/signal-scenarios.json) holds hand-written audiences, signal snapshots and expected results. In the preview, “Try a synthetic visitor” evaluates a visitor assembled from catalog values. Nothing is read from a page.
-=======
-After validation, the preview describes the rule in plain language and tests it against every synthetic value combination. It reports rules that can never match, match everything, or have no effect. Findings cover the declared signal types only: one text value, or a whole number from zero up for cart items. The combination count is not an audience size, reach or traffic estimate.
->>>>>>> claude/project-thread-4ihzg8-audience-analysis
