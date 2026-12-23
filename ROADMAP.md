@@ -42,7 +42,7 @@ Advisory v2 flags same-parameter AND across group branches (default Adobe catego
 - [ ] Every Adobe mapping remains unverified against a tenant.
 
 ## Sprint 8 — audience checks and plain-language rules
-- [x] Exhaustive checks report rules that never match, always match, or change nothing. Each finding says whether it holds for any value or only for the listed synthetic values.
+- [x] Exhaustive checks report rules that never match, always match, or change nothing. Each finding says whether it holds for the declared typed domain (any text, or whole numbers from zero up) or only for the listed synthetic values.
 - [x] A plain-language outline and a one-line reason for every fixture result. Composer labels use the same rule paths as the checks and the trace.
 - [x] Rule problems are explained but do not block the neutral export (proposed; the draft is still valid and reviewable).
 - [ ] Practitioner and assistive-technology review of the wording.

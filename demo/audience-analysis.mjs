@@ -2,11 +2,14 @@
 // value combinations, never visitors, traffic or audience size.
 import {catalog,signalNames,parseDraft,compareValue,decide} from './core.mjs';
 // Real sites have values outside the catalog. Each signal therefore gets one extra
-// stand-in value, so a rule is only called impossible when no value can satisfy it.
+// stand-in value, so a rule is only called impossible when no value in
+// the declared domain can satisfy it. That domain is any text for enum signals and
+// whole numbers from zero up for cart items. It is not arbitrary or vendor data.
 const OTHER=Symbol('value outside the catalog');
 const beyond=signal=>catalog[signal].type==='integer'?Math.max(...catalog[signal].values)+1:OTHER;
 const verbs=Object.freeze({equals:'is',not_equals:'is not',at_least:'is at least',at_most:'is at most'});
 
+export const declaredDomain='Checks assume text signals hold one text value and cart items are whole numbers from zero up. Other data and vendor behavior are not covered.';
 export const describeCondition=node=>signalNames[node.signal]+' '+verbs[node.operator]+' '+node.value;
 const evaluate=(node,values)=>node.kind==='group'
  ?decide(node.logic,node.children.map(child=>evaluate(child,values)))
@@ -45,7 +48,7 @@ export function analyzeDraft(value){
  };
  // Prefer the broader claim; fall back to one that holds only for catalog values.
  const constantFor=node=>{
-  for(const [basis,rows] of [['any-value',open],['catalog-only',listed]]){
+  for(const [basis,rows] of [['declared-domain',open],['catalog-only',listed]]){
    const outcome=constant(node,rows);
    if(outcome)return {code:outcome==='match'?'always-matches':'never-matches',basis};
   }
@@ -59,7 +62,7 @@ export function analyzeDraft(value){
    const childPath=[...path,i+1];
    if(node.children.length>1&&!constantFor(child)){
     const reduced=without(tree,child);
-    const basis=same(tree,reduced,open)?'any-value':same(tree,reduced,listed)?'catalog-only':null;
+    const basis=same(tree,reduced,open)?'declared-domain':same(tree,reduced,listed)?'catalog-only':null;
     if(basis){add('no-effect',child,childPath,basis,{changesMissingData:!same(tree,reduced,partial)});return;}
    }
    visit(child,childPath);
@@ -71,7 +74,7 @@ export function analyzeDraft(value){
   const before=evaluate(tree,row);
   return catalog[signal].values.some(other=>evaluate(tree,{...row,[signal]:other})!==before);
  }));
- return {schema:'harrier-audience-analysis/1',scope:'synthetic-value-combinations',findings,decisiveSignals,
+ return {schema:'harrier-audience-analysis/1',scope:'synthetic-value-combinations',domain:declaredDomain,findings,decisiveSignals,
   coverage:{matched:listed.filter(row=>evaluate(tree,row)==='match').length,total:listed.length}};
 }
 // Plain-language outline. Depth is explicit so a caller can render real nested lists.
@@ -82,7 +85,8 @@ export function describeDraft(value){
     ...node.children.flatMap((child,i)=>visit(child,[...path,i+1],depth+1))];
  return visit(parseDraft(value).tree,[],0);
 }
-// Conditions that together are enough to produce the traced outcome.
+// For match and no-match, these conditions alone are enough to produce the outcome.
+// For unknown they are only the open questions: other values may still decide it.
 export function decidingConditions(trace){
  return trace.kind==='condition'?[trace]:trace.children.filter(child=>child.outcome===trace.outcome).flatMap(decidingConditions);
 }
@@ -91,6 +95,6 @@ export function summarizeOutcome(trace){
   const rule=describeCondition({signal:node.signal,operator:node.operator,value:node.expected});
   return node.outcome==='unknown'?rule+' (value missing)':rule+' (was '+node.observed+')';
  });
- const lead={match:'Matches because these hold: ','no-match':'Does not match because these fail: ',unknown:'Cannot decide because these are unknown: '}[trace.outcome];
+ const lead={match:'Matches because these hold: ','no-match':'Does not match because these fail: ',unknown:'Not decided yet. Still unknown: '}[trace.outcome];
  return lead+deciding.join('; ')+'.';
 }

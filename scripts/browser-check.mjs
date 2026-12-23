@@ -12,7 +12,7 @@ await runBrowserChecks(async b=>{
  await b.focus('#preview');await b.keyboard('\uE007');
  assert.match(await b.read('#eligibility'),/returningDesktop: match/);assert.match(await b.read('#eligibility'),/incomplete: unknown/);assert.match(await b.read('#trace'),/Visitor type equals returning — unknown \(observed: absent\)/);
  assert.equal(await b.disabled('#export'),false);
- assert.match(await b.read('#visitorResult'),/^Unknown\. Cannot decide/);
+ assert.match(await b.read('#visitorResult'),/^Unknown\. Not decided yet\. Still unknown/);
  await b.set('#visitor-visitorType','returning');assert.match(await b.read('#visitorResult'),/^Match\. .*was returning/);
  await b.set('#visitor-visitorType','new');assert.match(await b.read('#visitorResult'),/^No match\. .*was new/);assert.equal(await b.disabled('#export'),false);
  const addGroup=await b.evaluate('const e=Array.from(document.querySelectorAll("#rules button")).find(x=>x.textContent==="Add group");e.click();return true;');assert.ok(addGroup);
@@ -30,7 +30,7 @@ await runBrowserChecks(async b=>{
  await b.evaluate('Array.from(document.querySelectorAll("#rules button")).find(x=>x.textContent==="Add condition").click()');
  const added=await b.evaluate('const e=[...document.querySelectorAll("#rules select[id^=signal-]")].at(-1);return e.id.split("-")[1];');
  await b.set('#signal-'+added,'visitorType');await b.set('#value-'+added,'new');await b.click('#preview');
- assert.match(await b.read('#checks'),/Problem: This audience can never match/);assert.match(await b.read('#coverage'),/Matches 0 of 2/);assert.match(await b.read('#status'),/can never match/);
+ assert.match(await b.read('#checks'),/Problem: This audience can never match/);assert.match(await b.read('#coverage'),/Matches 0 of 2.*whole numbers from zero up/);assert.match(await b.read('#status'),/can never match/);
  assert.match(await b.read('#outline'),/Visitor type is new/);assert.match(await b.read('#eligibility'),/Does not match because these fail/);
  await b.layout(390);await b.evaluate('document.querySelector("#outline").scrollIntoView()');await b.screenshot('audience-contradiction-mobile');
  await b.set('#name','');await b.click('#preview');assert.equal(await b.evaluate('return document.activeElement.id+document.querySelector("#name").getAttribute("aria-invalid")'),'nametrue');assert.equal(await b.disabled('#export'),true);assert.match(await b.read('#status'),/audience name/);
