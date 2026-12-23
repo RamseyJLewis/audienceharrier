@@ -12,7 +12,7 @@ SignalHarrier helps you plan an audience, find mistakes in its rules, and hand i
 4. **Select Validate & preview.** Fix anything under "Audience checks" before you go on.
 5. **Try a synthetic visitor** to see why someone would match or not.
 6. **Download the build worksheet** and give it to the person who builds the audience.
-7. **Export the draft** if you want to open it again later. Nothing is saved in the browser.
+7. **Export the draft** if you want to open it again later. Nothing is saved in the browser. Most browsers ask before you close or reload the page with unsaved rules or site names, but phones may not.
 
 ## Read the results
 

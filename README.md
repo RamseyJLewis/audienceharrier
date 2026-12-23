@@ -75,7 +75,7 @@ Each condition gets candidate Target categories and open questions from [public 
 You can type in your site's own parameter names and category values. They appear in the worksheet only, which cannot be signed off while a needed name is missing. SignalHarrier checks their format and obvious personal-data patterns, and never compares them with a site or Adobe Target. Do not enter personal data.
 
 ### Reopening and undoing
-Files are read on the device and are not uploaded. "Undo load" switches between the previous and loaded rules, or site names, and keeps edits to both until the next load.
+Files are read on the device and are not uploaded. "Undo load" switches between the previous and loaded rules, or site names, and keeps edits to both until the next load. Loading several examples in a row keeps your own unsaved rules, and most browsers ask before you close the page with unsaved work.
 
 ### Test scenarios
 [fixtures/signal-scenarios.json](fixtures/signal-scenarios.json) holds hand-written audiences, visitors and expected results that the tests use.
@@ -87,6 +87,7 @@ Files are read on the device and are not uploaded. "Undo load" switches between 
 ## Documentation
 
 - [User guide](docs/USER-GUIDE.md)
+- [Private beta readiness](docs/PRIVATE-BETA.md)
 - [Adobe mapping review](docs/ADOBE-MAPPING-REVIEW.md)
 - [Proposed privacy and capture design](docs/PRIVACY-CAPTURE-DESIGN.md), which is not permission to capture
 - [Proposed decisions](docs/DECISIONS.md)

@@ -90,3 +90,8 @@ Advisory v2 flags same-parameter AND across group branches (default Adobe catego
 - [x] axe-core runs on the start, results, contradiction and error states, at desktop, 390 px and 320 px where the layout changes. A violation or an undecided item fails CI.
 - [x] The main journey also runs in Firefox, at 600 px and wider.
 - [ ] Screen readers, Safari and keyboard-only use still need a person.
+
+## Sprint 17 — private beta gates
+- [x] The browser asks before closing the page with unsaved rules or site names. Loading several examples in a row keeps the user's own unsaved rules.
+- [x] [Private beta readiness](docs/PRIVATE-BETA.md) lists each gate with its evidence or the person who closes it, the questions to answer, and facilitator notes checked by a test.
+- [ ] Every human gate is open.

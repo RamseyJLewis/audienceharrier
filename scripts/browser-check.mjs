@@ -9,13 +9,17 @@ await runBrowserChecks(async b=>{
  assert.equal(await b.disabled('#export'),true);
  assert.equal(await b.count('#capabilities li'),12);assert.match(await b.read('#capabilities'),/Adobe Target export or uploadNot built/);
  await b.accessible('start, desktop');
+ // The browser asks before closing only while typed work exists nowhere else.
+ const warns=()=>b.evaluate('const e=new Event("beforeunload",{cancelable:true});dispatchEvent(e);return e.defaultPrevented;');
+ assert.equal(await warns(),false);
  await b.set('#name','Synthetic <img src=x>');
  await b.set('#signal-2','visitorType');await b.set('#value-2','returning');
  await b.focus('#preview');await b.keyboard('\uE007');
  assert.match(await b.read('#eligibility'),/returningDesktop: match/);assert.match(await b.read('#eligibility'),/incomplete: unknown/);assert.match(await b.read('#trace'),/Visitor type equals returning — unknown \(observed: absent\)/);
  assert.equal(await b.disabled('#export'),false);
  assert.match(await b.read('#visitorResult'),/^Unknown\. Not decided yet\. Still unknown/);
- await b.set('#visitor-visitorType','returning');assert.match(await b.read('#visitorResult'),/^Match\. .*was returning/);
+ assert.equal(await warns(),true);
+ await b.set('#visitor-visitorType','returning');assert.equal(await warns(),true);assert.match(await b.read('#visitorResult'),/^Match\. .*was returning/);
  await b.set('#visitor-visitorType','new');assert.match(await b.read('#visitorResult'),/^No match\. .*was new/);assert.equal(await b.disabled('#export'),false);
  const addGroup=await b.evaluate('const e=Array.from(document.querySelectorAll("#rules button")).find(x=>x.textContent==="Add group");e.click();return true;');assert.ok(addGroup);
  assert.equal(await b.disabled('#export'),true);assert.equal(await b.read('#trace'),'');assert.match(await b.read('#visitorResult'),/Validate the audience first/);assert.equal(await b.count('[data-kind="group"]'),2);
@@ -24,13 +28,14 @@ await runBrowserChecks(async b=>{
  await b.click('#preview');assert.equal(await b.disabled('#export'),false);
  const draft=JSON.parse(await b.download('#export','signalharrier-draft.json'));
  assert.equal(draft.schema,'harrier-audience-draft/2');assert.equal(draft.vendorCompatibility,'unverified');assert.equal(draft.tree.children[1].logic,'OR');assert.equal(draft.tree.children[1].children[0].value,2);assert.equal(await b.count('#output img'),0);assert.match(await b.read('#mapping'),/Custom parameter/);assert.match(await b.read('#trace'),/2\.1 · Synthetic cart items/);await b.click('#traceSummary');assert.equal(await b.evaluate('return document.querySelector("#traceSummary").parentElement.open'),true);await b.screenshot('audience-desktop');await b.evaluate('document.querySelector("#traceSummary").scrollIntoView({block:"center"})');await b.screenshot('audience-detail');
+ assert.equal(await warns(),false);
  const guide=await b.download('#worksheet','signalharrier-worksheet.md');
  assert.match(guide,/^# Audience worksheet: Synthetic \\<img src=x\\>\n/);assert.match(guide,/not an Adobe import file/);assert.match(guide,/\| Synthetic cart items \(0–5\) \|/);assert.match(await b.read('#testVisitors'),/cannot be signed off yet.*site names are missing/);
  // Site names reach the worksheet, never the neutral draft, and mistakes are explained.
  await b.set('#term-cartItems','customer.email');await b.click('#preview');assert.equal(await b.disabled('#export'),true);assert.match(await b.read('#termsStatus'),/identifier or personal data/);
  await b.set('#term-cartItems','cartCount');await b.click('#preview');assert.match(await b.read('#testVisitors'),/test visitors cover every condition/);assert.deepEqual(JSON.parse(await b.read('#output')),draft);
  assert.match(await b.download('#worksheet','signalharrier-worksheet.md'),/\| cartCount \| 2 \|/);
- const names=await b.download('#saveTerms','signalharrier-site-names.json');
+ assert.equal(await warns(),true);const names=await b.download('#saveTerms','signalharrier-site-names.json');assert.equal(await warns(),false);
  await b.set('#term-cartItems','');await b.chooseFile('#openDraft','names.json',names);await b.waitFor('#loadStatus',/Site names opened/);
  assert.equal(await b.evaluate('return document.querySelector("#term-cartItems").value'),'cartCount');assert.equal(await b.evaluate('return [...document.querySelectorAll("#rules [data-kind]")].length'),4);
  // Typed site names are kept when a file replaces them.
@@ -48,7 +53,12 @@ await runBrowserChecks(async b=>{
  // Edits made after a load survive undoing it.
  await b.set('#name','Edited after loading');await b.click('#undo');assert.equal(await b.count('[data-kind="condition"]'),5);assert.match(await b.read('#loadStatus'),/your edits to them are kept/);
  assert.equal(await b.read('#undo'),'Return to loaded rules');assert.equal(await b.active(),'undo');
+ // The hidden version still holds an unsaved edit.
+ assert.equal(await warns(),true);
  await b.click('#undo');assert.equal(await b.evaluate('return document.querySelector("#name").value'),'Edited after loading');assert.equal(await b.count('[data-kind="condition"]'),2);assert.equal(await b.read('#undo'),'Undo load');
+ // Browsing examples keeps unsaved rules one click away.
+ await b.click('#loadExample');await b.click('#loadExample');assert.equal(await warns(),true);
+ await b.click('#undo');assert.equal(await b.evaluate('return document.querySelector("#name").value'),'Edited after loading');
  await b.chooseFile('#openDraft','saved.json',saved);await b.waitFor('#loadStatus',/Draft opened/);await b.click('#preview');
  // Every panel open, with nested rules and results, at each width.
  const sections=open=>b.evaluate('document.querySelectorAll("details").forEach(d=>{d.open=arguments[0];})',open);
@@ -67,5 +77,5 @@ await runBrowserChecks(async b=>{
  assert.match(await b.read('#outline'),/Visitor type is new/);assert.match(await b.read('#eligibility'),/Does not match because these fail/);
  await b.layout(390);await b.accessible('contradiction, mobile');await b.evaluate('document.querySelector("#outline").scrollIntoView()');await b.screenshot('audience-contradiction-mobile');
  await b.set('#name','');await b.click('#preview');assert.equal(await b.evaluate('return document.activeElement.id+document.querySelector("#name").getAttribute("aria-invalid")'),'nametrue');assert.equal(await b.disabled('#export'),true);assert.match(await b.read('#status'),/audience name/);await b.accessible('name error, mobile');
- console.log('Audience: keyboard validation, nested typed rule, unknown eligibility, invalidation, local download, build worksheet, reopening drafts, examples, undo, synthetic visitor, contradiction checks, focus recovery, mobile layout and automated accessibility checks.');
+ console.log('Audience: keyboard validation, nested typed rule, unknown eligibility, invalidation, local download, build worksheet, reopening drafts, examples, undo, synthetic visitor, contradiction checks, focus recovery, warning before unsaved work is lost, mobile layout and automated accessibility checks.');
 });

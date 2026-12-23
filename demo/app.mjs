@@ -83,19 +83,34 @@ function showTerms({terms:saved}){
  $('termsPanel').open=true;invalidate();
 }
 const typedTerms=()=>({terms:Object.fromEntries(termInputs.map(({signal,parameter,values})=>[signal,{parameter:parameter.value,values:Object.fromEntries(values.map(([value,i])=>[value,i.value]))}]))});
-$('saveTerms').addEventListener('click',()=>{try{download(JSON.stringify(readTerms(),null,2),'application/json','signalharrier-site-names.json');$('termsStatus').textContent='Site names file prepared.';}catch(e){$('termsStatus').textContent=e.message;}});
+$('saveTerms').addEventListener('click',()=>{try{download(JSON.stringify(readTerms(),null,2),'application/json','signalharrier-site-names.json');markSaved('site names',typedTerms());$('termsStatus').textContent='Site names file prepared.';}catch(e){$('termsStatus').textContent=e.message;}});
 // Loading replaces the current rules or site names, so the other version stays one
 // click away. Switching swaps the two, including any edits, so nothing is discarded.
 let previous=null,showingLoaded=false,fileRequest=0;
 const snapshot=()=>({name:$('name').value,tree:$('rules').firstElementChild.readNode()});
-const keep=(what,state)=>{previous={what,state};showingLoaded=true;};
+// Work that exists only on this page: anything typed that is not a starting point,
+// an opened file or an exported file. The version kept by “Undo load” counts too.
+const savedStates=new Set(),stateKey=(what,state)=>what+JSON.stringify(state);
+const markSaved=(what,state)=>savedStates.add(stateKey(what,state));
+function hasUnsavedWork(){
+ const states=[['rules',snapshot()],['site names',typedTerms()],...(previous?[[previous.what,previous.state]]:[])];
+ return states.some(([what,state])=>!savedStates.has(stateKey(what,state)));
+}
+addEventListener('beforeunload',e=>{if(hasUnsavedWork())e.preventDefault();});
+// Browsing several examples in a row must not push out the user's own unsaved rules:
+// an untouched example can be loaded again, so the unsaved version is the one to keep.
+const keep=(what,state)=>{
+ const unsavedStays=previous?.what===what&&!savedStates.has(stateKey(what,previous.state))&&savedStates.has(stateKey(what,state));
+ if(!unsavedStays)previous={what,state};
+ showingLoaded=true;
+};
 function loaded(message){$('undo').hidden=!previous;$('undo').textContent=showingLoaded?'Undo load':'Return to loaded '+previous.what;$('loadStatus').textContent=message;}
 function load({name,tree},message){
  $('rules').replaceChildren();$('name').value=name;group($('rules'),1,tree);
  loaded(message);
 }
 for(const {id,name} of examples){const o=document.createElement('option');o.value=id;o.textContent=name;$('example').append(o);}
-$('loadExample').addEventListener('click',()=>{fileRequest++;const chosen=examples.find(e=>e.id===$('example').value);keep('rules',snapshot());load(chosen,'Example loaded. Validate it to see the results.');});
+$('loadExample').addEventListener('click',()=>{fileRequest++;const chosen=examples.find(e=>e.id===$('example').value);keep('rules',snapshot());load(chosen,'Example loaded. Validate it to see the results.');markSaved('rules',snapshot());});
 $('openDraft').addEventListener('change',async()=>{
  const input=$('openDraft'),file=input.files[0];if(!file)return;
  const request=++fileRequest;
@@ -105,8 +120,8 @@ $('openDraft').addEventListener('change',async()=>{
   // A newer choice wins if two files are opened in quick succession.
   if(request!==fileRequest)return;
   const opened=readSavedFile(bytes);
-  if(opened.kind==='terms'){keep('site names',typedTerms());showTerms(opened.value);loaded('Site names opened. Your rules are unchanged.');return;}
-  keep('rules',snapshot());load(opened.value,'Draft opened. Validate it to see the results.');
+  if(opened.kind==='terms'){keep('site names',typedTerms());showTerms(opened.value);markSaved('site names',typedTerms());loaded('Site names opened. Your rules are unchanged.');return;}
+  keep('rules',snapshot());load(opened.value,'Draft opened. Validate it to see the results.');markSaved('rules',snapshot());
  }catch(e){if(request===fileRequest)$('loadStatus').textContent='File not opened. '+e.message+' Your current rules are unchanged.';}
  finally{if(request===fileRequest)input.value='';}
 });
@@ -156,6 +171,7 @@ $('preview').addEventListener('click',()=>{
  const review=reviewMapping(draft);$('mapping').textContent=review.conditions.map(c=>c.path+' · '+c.signal+' → '+c.category+(c.candidateEvaluator?' · candidate evaluator “'+c.candidateEvaluator+'”':'')+' ('+c.status+')\n'+c.note).join('\n\n')+'\n\n'+review.grouping+(review.groupRisks.length?'\n\n'+review.groupRisks.map(r=>r.path+' · '+r.signal+' — '+r.note).join('\n\n'):'');
  }catch(e){invalidate();if(/audience name/.test(e.message)){$('name').setAttribute('aria-invalid','true');$('name').focus();}$('status').textContent=e.message;}});
 function download(text,type,filename){const url=URL.createObjectURL(new Blob([text],{type}));const a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
-$('export').addEventListener('click',()=>{if(!draft)return;download(JSON.stringify(draft,null,2),'application/json','signalharrier-draft.json');$('status').textContent='Draft JSON export prepared.';});
+$('export').addEventListener('click',()=>{if(!draft)return;download(JSON.stringify(draft,null,2),'application/json','signalharrier-draft.json');markSaved('rules',snapshot());$('status').textContent='Draft JSON export prepared.';});
 $('worksheet').addEventListener('click',()=>{if(!draft)return;download(buildWorksheet(draft,terms),'text/markdown','signalharrier-worksheet.md');$('status').textContent='Worksheet prepared. It is a manual guide, not an Adobe import file.';});
 group($('rules'),1);
+markSaved('rules',snapshot());markSaved('site names',typedTerms());

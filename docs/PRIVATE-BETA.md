@@ -1,0 +1,56 @@
+# SignalHarrier private beta readiness
+
+Date: 2026-12-23. Status: **not ready to invite testers.** The planned beta features are built. The open items are reviews and decisions that need people. Nothing here approves a release, a deployment or an invitation.
+
+## What the beta offers
+
+Plan an audience from five synthetic signals, find mistakes in its rules, and download a worksheet for the person who builds it by hand. It runs in one browser page with no account, server or connection to Adobe.
+
+It does not read pages, count visitors, create Adobe audiences or support signals outside the catalog.
+
+## Readiness
+
+| Gate | State | Evidence, or what closes it |
+|---|---|---|
+| Rule results match an independent evaluator | Engineering check done | `tests/scenarios.test.mjs` in CI |
+| Drafts, worksheet and page never claim Adobe compatibility | Engineering check done | Tests in CI. [Mapping review](ADOBE-MAPPING-REVIEW.md) stays advisory |
+| Automated accessibility and phone-width checks | Engineering check done | axe-core in Chrome at desktop, 390 px and 320 px, in CI |
+| Second browser | Engineering check done | Main journey in Firefox at 600 px and wider, in CI |
+| Work is not lost by accident | Engineering check done | Undo, and a warning before leaving with unsaved work. Phones may not show the warning |
+| ChatGPT review of the final commit | Open | Every pull request in the stack reviewed, with findings fixed or listed |
+| Manual keyboard, VoiceOver and NVDA pass | Open | A person, on the final combined version |
+| Manual Safari and 400% zoom check | Open | A person, on the final combined version |
+| Practitioner reads the worksheet | Open | Someone who builds Target audiences follows it and says where it is unclear |
+| Private deployment | Open | Ramsey approves the exact commit and address |
+| Feedback route and invitations | Open | Ramsey decides, using the Harrier CX beta kit |
+
+Each gate closes on its own. Passing one does not imply another.
+
+**Not needed for this beta:** an Adobe sandbox, signal capture and custom signals. The first two each need separate approval from Ramsey.
+
+## Questions this beta should answer
+
+1. Can people say in their own words who an audience includes and what "unknown" means?
+2. Would they hand the worksheet to the person who builds the audience, or write their own?
+3. Which signals did they need that the catalog does not have?
+
+## Facilitator notes
+
+Testers follow the [review tasks](USER-GUIDE.md#review-tasks-for-testers). They take about 15 minutes. Do not help until the tester has said what they expect.
+
+| Task | What the page should show |
+|---|---|
+| 1. Impossible audience | "This audience can never match", and "Matches 0 of 2". A visitor cannot be both new and returning |
+| 2. Returning, mobile or tablet, not checkout | No problems, and "Matches 4 of 18". Device types sit in their own OR group |
+| 3. Reopen the draft | The same rules, after selecting Validate & preview |
+| 4. Read the worksheet | "Do not sign off yet", because the site names are missing. Adobe Target cannot import it |
+| 5. Keyboard only | Every step can be finished, and focus is always visible |
+
+A common mistake in task 2 is to put both device types in the AND group. The page should call that a contradiction. Note whether the tester understands the message.
+
+## Stop the beta if
+
+- the page or worksheet gives a result that the rule does not support,
+- a tester believes a file can be imported into Adobe Target,
+- a tester enters real customer or personal data, or
+- the page makes any request beyond its own files.
