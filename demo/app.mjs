@@ -1,5 +1,6 @@
 import {reviewMapping} from './mapping-review.mjs';
 import {analyzeDraft,describeDraft,summarizeOutcome} from './audience-analysis.mjs';
+import {capabilities,statusLabels} from './capabilities.mjs';
 import {catalog,signalNames,operatorNames,createDraft,explainDraft,fixtures,LIMITS} from './core.mjs';
 const $=id=>document.getElementById(id);
 let draft=null,next=0;
@@ -49,6 +50,10 @@ function group(container,depth){
  el.readNode=()=>({kind:'group',logic:logic.s.value,children:Array.from(children.children).map(node=>node.readNode())});
  container.append(el);condition(children);invalidate();
 }
+$('capabilities').replaceChildren(...capabilities.map(({name,status,detail})=>{
+ const li=document.createElement('li'),title=document.createElement('strong'),tag=document.createElement('span'),text=document.createElement('p');
+ title.textContent=name;tag.textContent=statusLabels[status];tag.className='tag '+status;text.textContent=detail;li.append(title,tag,text);return li;
+}));
 $('name').addEventListener('input',invalidate);
 // A made-up visitor assembled from catalog values. “Missing” leaves the signal out.
 const visitorInputs=Object.entries(catalog).map(([signal,{type,values}])=>{

@@ -17,3 +17,19 @@ The current product is a static synthetic composer with no browser permissions, 
 4. Validate Target audience operator, parameter types, missing semantics and exact authorized at.js or Web SDK tenant contract separately. No API export or connection until reviewed and explicitly authorized.
 
 This is a proposed design, not permission to implement live capture.
+
+## Proposed policy module (2026-12-23)
+
+[`proposed/capture-contract.mjs`](../proposed/capture-contract.mjs) turns the rules above into pure, tested functions. It reads no page, is imported by nothing in the preview, and is not packaged. It accepts only reserved `.invalid` and `.test` origins, so it cannot be pointed at a real site without a reviewed code change.
+
+| Threat | Control in the policy | Left for a future extension review |
+|---|---|---|
+| Collecting more than intended | The contract lists each parameter. Any extra field ends the session and nothing is kept. | The reader must look up only `parameters`. The policy cannot see what a reader touched and dropped. |
+| Personal data in an allowed parameter | Only exact contract values become catalog values. Anything else is omitted with a fixed code and never echoed. Names that suggest identifiers are refused. | The name check is a word list and can miss a renamed identifier. A person must approve each contract. |
+| Page code running during a read | Getters, inherited fields and unusual objects are refused without running getters. | A page Proxy can still run its own traps, so values must be copied in an isolated world first. |
+| Capture without the person's intent | Exact origin, top-level page, user gesture and consent are all required. A second confirmation is needed after the preview. | The policy trusts these flags. The extension must take them from browser events, never from the page. |
+| Wrong page after navigation | Each step rechecks the document. A change ends the session. | Same-document route changes need a new `documentId`. |
+| Stale approval | Contracts last at most 30 days. Sessions last 60 seconds and are single use. | Contract signing and revocation are not designed. |
+| Data leaving the device | The module has no network, storage or logging. | Extension CSP, permissions and update review. |
+
+A missing or refused value is absent from the result, so the rule engine treats it as unknown.

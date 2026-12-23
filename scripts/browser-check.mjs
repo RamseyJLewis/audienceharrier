@@ -7,6 +7,7 @@ await runBrowserChecks(async b=>{
  assert.equal(await b.evaluate('return getComputedStyle(document.querySelector(".primary")).backgroundColor'),'rgb(169, 215, 191)');
  assert.equal(await b.evaluate('return getComputedStyle(document.querySelector(".primary")).color'),'rgb(16, 24, 32)');
  assert.equal(await b.disabled('#export'),true);
+ assert.equal(await b.count('#capabilities li'),9);assert.match(await b.read('#capabilities'),/Adobe Target export or uploadNot built/);
  await b.set('#name','Synthetic <img src=x>');
  await b.set('#signal-2','visitorType');await b.set('#value-2','returning');
  await b.focus('#preview');await b.keyboard('\uE007');

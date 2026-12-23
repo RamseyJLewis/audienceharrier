@@ -7,7 +7,7 @@ export const operatorNames=Object.freeze({equals:'Equals',not_equals:'Does not e
 export const signals=Object.freeze(Object.fromEntries(Object.entries(catalog).map(([k,v])=>[k,v.values])));
 export const LIMITS=Object.freeze({conditions:12,depth:3,groups:6,nodes:18});
 const SCHEMA='harrier-audience-draft/2';
-function record(value,expected,optional=false){
+export function record(value,expected,optional=false){
  if(!value||typeof value!=='object'||Array.isArray(value)||![Object.prototype,null].includes(Object.getPrototypeOf(value)))throw Error('Expected a plain object.');
  const d=Object.getOwnPropertyDescriptors(value),keys=Reflect.ownKeys(d);
  if(keys.some(k=>typeof k!=='string'||!expected.includes(k)||!Object.hasOwn(d[k],'value')||!d[k].enumerable))throw Error('Unexpected or unsafe field.');

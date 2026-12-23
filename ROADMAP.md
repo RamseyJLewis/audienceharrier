@@ -52,3 +52,8 @@ Advisory v2 flags same-parameter AND across group branches (default Adobe catego
 - [x] A separate numeric oracle agrees with the engine on 4,000 seeded random rule and visitor pairs. Definite results also hold for every way of filling in missing signals.
 - [x] The preview can evaluate a made-up visitor built from catalog values only.
 - [ ] Known limit: conditions are evaluated one by one, so a contradictory rule returns unknown while its signal is missing. Audience checks report the contradiction.
+
+## Sprint 10 — proposed capture policy and capability register
+- [x] A pure capture policy with synthetic-only origins, fixed refusal codes and tests for over-collection, unsafe objects, navigation, expiry and reuse. Not connected or packaged.
+- [x] `demo/capabilities.mjs` is the single register of verified, advisory, proposed and unbuilt functionality, shown in the preview. Tests stop vendor or capture work from being marked verified.
+- [ ] Security review of the policy, then a separate decision on whether to build an extension prototype for a synthetic page.
