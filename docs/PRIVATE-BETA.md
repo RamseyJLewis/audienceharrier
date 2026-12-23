@@ -16,7 +16,7 @@ It does not read pages, count visitors, create Adobe audiences or support signal
 | Drafts, worksheet and page never claim Adobe compatibility | Engineering check done | Tests in CI. [Mapping review](ADOBE-MAPPING-REVIEW.md) stays advisory |
 | Automated accessibility and phone-width checks | Engineering check done | axe-core in Chrome at desktop, 390 px and 320 px, in CI |
 | Second browser | Engineering check done | Main journey in Firefox at 600 px and wider, in CI |
-| Work is not lost by accident | Fixed after review, awaiting re-review | Separate undo for rules and site names, a question before a load discards unsaved work, and a warning before leaving. Phones may not show that warning. The page cannot see whether a download arrived, so the user confirms it |
+| Work is not lost by accident | Code review passed at `6b75693`. Hands-on check open | Separate undo for rules and site names, a question before a load discards unsaved work, and a warning before leaving. Phones may not show that warning. The page cannot see whether a download arrived, so the user confirms it. Closed pages cannot be recovered |
 | ChatGPT review of the final commit | Open | Every pull request in the stack reviewed, with findings fixed or listed |
 | Manual keyboard, VoiceOver and NVDA pass | Open | A person, on the final combined version |
 | Manual Safari and 400% zoom check | Open | A person, on the final combined version |
