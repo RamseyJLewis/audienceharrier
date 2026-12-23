@@ -16,6 +16,7 @@ test('README technology claims match the code',async()=>{
  assert.ok(readme.includes('`'+createDraft('Any',examples[0].tree).schema+'`'));assert.ok(readme.includes('`'+TERMS_SCHEMA+'`'));
  assert.ok(readme.includes(LIMITS.depth+' group levels, '+LIMITS.groups+' groups and '+LIMITS.conditions+' conditions'));
  const workflow=await read('.github/workflows/preview-ci.yml');
+ for(const script of ['browser-check','firefox-check'])for(const [where,text] of [['README',readme],['CI',workflow]])assert.ok(text.includes('node scripts/'+script+'.mjs'),where+' runs '+script);
  assert.equal(workflow.match(/node-version: '(\d+)'/)[1],readme.match(/Node\.js (\d+)/)[1]);
  // “No runtime package, storage or network”: packaged code imports only its own files.
  for(const [source] of previewFiles.filter(([s])=>s.endsWith('.mjs'))){

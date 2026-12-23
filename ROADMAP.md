@@ -85,3 +85,8 @@ Advisory v2 flags same-parameter AND across group branches (default Adobe catego
 - [x] The README and page use the reviewed product copy, and the README lists the technologies in this branch. Tests compare that list with the code.
 - [x] ChatGPT's README pull request (#11) is merged into this branch, so its wording is reconciled once at the top of the stack.
 - [ ] Domain and trademark clearance remain pending.
+
+## Sprint 16 — accessibility and Firefox checks in CI
+- [x] axe-core runs on the start, results, contradiction and error states, at desktop, 390 px and 320 px where the layout changes. A violation or an undecided item fails CI.
+- [x] The main journey also runs in Firefox, at 600 px and wider.
+- [ ] Screen readers, Safari and keyboard-only use still need a person.

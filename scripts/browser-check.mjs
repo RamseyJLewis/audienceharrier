@@ -8,6 +8,7 @@ await runBrowserChecks(async b=>{
  assert.equal(await b.evaluate('return getComputedStyle(document.querySelector(".primary")).color'),'rgb(16, 24, 32)');
  assert.equal(await b.disabled('#export'),true);
  assert.equal(await b.count('#capabilities li'),12);assert.match(await b.read('#capabilities'),/Adobe Target export or uploadNot built/);
+ await b.accessible('start, desktop');
  await b.set('#name','Synthetic <img src=x>');
  await b.set('#signal-2','visitorType');await b.set('#value-2','returning');
  await b.focus('#preview');await b.keyboard('\uE007');
@@ -49,7 +50,12 @@ await runBrowserChecks(async b=>{
  assert.equal(await b.read('#undo'),'Return to loaded rules');assert.equal(await b.active(),'undo');
  await b.click('#undo');assert.equal(await b.evaluate('return document.querySelector("#name").value'),'Edited after loading');assert.equal(await b.count('[data-kind="condition"]'),2);assert.equal(await b.read('#undo'),'Undo load');
  await b.chooseFile('#openDraft','saved.json',saved);await b.waitFor('#loadStatus',/Draft opened/);await b.click('#preview');
- await b.viewport(390,844,true);await b.layout(390);await b.screenshot('audience-mobile');
+ // Every panel open, with nested rules and results, at each width.
+ const sections=open=>b.evaluate('document.querySelectorAll("details").forEach(d=>{d.open=arguments[0];})',open);
+ await sections(true);await b.accessible('results, desktop');
+ await b.viewport(320,844,true);await b.layout(320);await b.accessible('results, 320 px');
+ await b.viewport(390,844,true);await b.layout(390);await b.accessible('results, mobile');
+ await sections(false);await b.screenshot('audience-mobile');
  await b.evaluate('Array.from(document.querySelectorAll("#rules button")).find(x=>x.textContent==="Remove group").click()');assert.equal(await b.disabled('#export'),true);
  // Focus moves to a usable control when the focused rule is removed.
  assert.match(await b.evaluate('return document.activeElement.id'),/^signal-/);
@@ -59,7 +65,7 @@ await runBrowserChecks(async b=>{
  await b.set('#signal-'+added,'visitorType');await b.set('#value-'+added,'new');await b.click('#preview');
  assert.match(await b.read('#checks'),/Problem: This audience can never match/);assert.match(await b.read('#coverage'),/Matches 0 of 2.*whole numbers from zero up/);assert.match(await b.read('#status'),/can never match/);
  assert.match(await b.read('#outline'),/Visitor type is new/);assert.match(await b.read('#eligibility'),/Does not match because these fail/);
- await b.layout(390);await b.evaluate('document.querySelector("#outline").scrollIntoView()');await b.screenshot('audience-contradiction-mobile');
- await b.set('#name','');await b.click('#preview');assert.equal(await b.evaluate('return document.activeElement.id+document.querySelector("#name").getAttribute("aria-invalid")'),'nametrue');assert.equal(await b.disabled('#export'),true);assert.match(await b.read('#status'),/audience name/);
- console.log('Audience: keyboard validation, nested typed rule, unknown eligibility, invalidation, local download, build worksheet, reopening drafts, examples, undo, synthetic visitor, contradiction checks, focus recovery and mobile layout.');
+ await b.layout(390);await b.accessible('contradiction, mobile');await b.evaluate('document.querySelector("#outline").scrollIntoView()');await b.screenshot('audience-contradiction-mobile');
+ await b.set('#name','');await b.click('#preview');assert.equal(await b.evaluate('return document.activeElement.id+document.querySelector("#name").getAttribute("aria-invalid")'),'nametrue');assert.equal(await b.disabled('#export'),true);assert.match(await b.read('#status'),/audience name/);await b.accessible('name error, mobile');
+ console.log('Audience: keyboard validation, nested typed rule, unknown eligibility, invalidation, local download, build worksheet, reopening drafts, examples, undo, synthetic visitor, contradiction checks, focus recovery, mobile layout and automated accessibility checks.');
 });
