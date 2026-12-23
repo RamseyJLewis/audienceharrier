@@ -85,6 +85,8 @@ export async function runBrowserChecks(checks){
   const focus=selector=>evaluate('document.querySelector(arguments[0]).focus()',selector);
   const active=()=>evaluate('return document.activeElement?.id || document.activeElement?.getAttribute("href")');
   const download=async(selector,filename)=>{
+   // Remove an earlier copy so the check never reads a stale file.
+   await rm(join(downloads,filename),{force:true});
    await cdp('Page.setDownloadBehavior',{behavior:'allow',downloadPath:downloads});await click(selector);
    await eventually(async()=>{try{await readFile(join(downloads,filename));return true;}catch{return false;}},'download '+filename);
    return await readFile(join(downloads,filename),'utf8');

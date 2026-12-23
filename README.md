@@ -37,5 +37,8 @@ Open a saved draft or load an example from the top of the composer. Loading repl
 ### Build worksheet
 “Download build worksheet” produces a Markdown guide for building and testing the audience by hand. It lists made-up test visitors and their expected results from the SignalHarrier engine. It is not an Adobe import file, and Adobe Target results may differ.
 
+### Your site’s names
+You can type in the parameter names and category values your own site uses. They appear in the build worksheet and can be saved as a separate file. SignalHarrier checks their format only and never compares them with a site or Adobe Target. Do not enter personal data.
+
 ### What is verified
 The preview lists each capability as verified on synthetic data, advisory, proposed or not built. The source is [demo/capabilities.mjs](demo/capabilities.mjs). Nothing is verified in Adobe Target or on a real site. See [proposed decisions](docs/DECISIONS.md).

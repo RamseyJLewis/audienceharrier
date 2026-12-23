@@ -3,19 +3,16 @@
 // It reads no page, tab, cookie, storage or network, and it accepts only synthetic
 // origins. It is not part of the preview package.
 import {catalog,record} from '../demo/core.mjs';
+import {PARAMETER_LENGTH,checkParameterName} from '../demo/parameter-names.mjs';
 
 export const CONTRACT_SCHEMA='harrier-capture-contract/1-proposed';
-export const LIMITS=Object.freeze({contractDays:30,sessionMs:60_000,parameterLength:64,sourceValues:12,sourceValueLength:64});
+export const LIMITS=Object.freeze({contractDays:30,sessionMs:60_000,parameterLength:PARAMETER_LENGTH,sourceValues:12,sourceValueLength:64});
 // Reserved top-level names (RFC 2606) can never be a real customer site.
 const SYNTHETIC_HOST=/^[a-z0-9-]+(\.[a-z0-9-]+)*\.(invalid|test)$/;
-// Second line of defense: contracts already list every parameter explicitly.
-const SENSITIVE=new Set('id ids uid uuid guid ecid mcid mcmid mboxpc mbox party email mail phone token session cookie user customer account member login password auth profile address ip ssn hash url referrer query'.split(' '));
-const words=name=>name.replace(/([a-z0-9])([A-Z])/g,'$1 $2').toLowerCase().split(/[^a-z0-9]+/);
 const DAY=86_400_000;
 
 function parameterName(value,used){
- if(typeof value!=='string'||value.length>LIMITS.parameterLength||!/^[A-Za-z][A-Za-z0-9._-]*$/.test(value))throw Error('Invalid parameter name.');
- if(words(value).some(word=>SENSITIVE.has(word)))throw Error('Parameter name suggests an identifier or personal data.');
+ checkParameterName(value);
  if(used.has(value))throw Error('Each parameter may supply only one signal.');
  used.add(value);return value;
 }

@@ -1,13 +1,21 @@
 // Reopen exported drafts and start from examples. Files stay on this device.
 import {parseDraft} from './core.mjs';
+import {TERMS_SCHEMA,parseTerms} from './site-terms.mjs';
 export const MAX_DRAFT_BYTES=65_536;
 // Error text never repeats file contents, which may not be a draft at all.
-export function readDraftFile(bytes){
+function readJson(bytes){
  if(!(bytes instanceof ArrayBuffer)||bytes.byteLength===0)throw Error('The file is empty.');
  if(bytes.byteLength>MAX_DRAFT_BYTES)throw Error('The file is larger than 64 KB.');
  let value;
  try{value=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));}catch{throw Error('The file is not valid JSON.');}
- return parseDraft(value);
+ return value;
+}
+export const readDraftFile=bytes=>parseDraft(readJson(bytes));
+// Drafts and site terms are separate files, told apart by their own schema field.
+export function readSavedFile(bytes){
+ const value=readJson(bytes);
+ const schema=value&&typeof value==='object'?Object.getOwnPropertyDescriptor(value,'schema')?.value:undefined;
+ return schema===TERMS_SCHEMA?{kind:'terms',value:parseTerms(value)}:{kind:'draft',value:parseDraft(value)};
 }
 const c=(signal,operator,value)=>Object.freeze({kind:'condition',signal,operator,value});
 const g=(logic,...children)=>Object.freeze({kind:'group',logic,children:Object.freeze(children)});

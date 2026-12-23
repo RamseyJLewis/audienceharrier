@@ -7,7 +7,7 @@ await runBrowserChecks(async b=>{
  assert.equal(await b.evaluate('return getComputedStyle(document.querySelector(".primary")).backgroundColor'),'rgb(169, 215, 191)');
  assert.equal(await b.evaluate('return getComputedStyle(document.querySelector(".primary")).color'),'rgb(16, 24, 32)');
  assert.equal(await b.disabled('#export'),true);
- assert.equal(await b.count('#capabilities li'),11);assert.match(await b.read('#capabilities'),/Adobe Target export or uploadNot built/);
+ assert.equal(await b.count('#capabilities li'),12);assert.match(await b.read('#capabilities'),/Adobe Target export or uploadNot built/);
  await b.set('#name','Synthetic <img src=x>');
  await b.set('#signal-2','visitorType');await b.set('#value-2','returning');
  await b.focus('#preview');await b.keyboard('\uE007');
@@ -25,6 +25,13 @@ await runBrowserChecks(async b=>{
  assert.equal(draft.schema,'harrier-audience-draft/2');assert.equal(draft.vendorCompatibility,'unverified');assert.equal(draft.tree.children[1].logic,'OR');assert.equal(draft.tree.children[1].children[0].value,2);assert.equal(await b.count('#output img'),0);assert.match(await b.read('#mapping'),/Custom parameter/);assert.match(await b.read('#trace'),/2\.1 · Synthetic cart items/);await b.click('#traceSummary');assert.equal(await b.evaluate('return document.querySelector("#traceSummary").parentElement.open'),true);await b.screenshot('audience-desktop');await b.evaluate('document.querySelector("#traceSummary").scrollIntoView({block:"center"})');await b.screenshot('audience-detail');
  const guide=await b.download('#worksheet','signalharrier-worksheet.md');
  assert.match(guide,/^# Audience worksheet: Synthetic \\<img src=x\\>\n/);assert.match(guide,/not an Adobe import file/);assert.match(guide,/\| Synthetic cart items \(0–5\) \|/);assert.match(await b.read('#testVisitors'),/test visitors cover/);
+ // Site names reach the worksheet, never the neutral draft, and mistakes are explained.
+ await b.set('#term-cartItems','customer.email');await b.click('#preview');assert.equal(await b.disabled('#export'),true);assert.match(await b.read('#termsStatus'),/identifier or personal data/);
+ await b.set('#term-cartItems','cartCount');await b.click('#preview');assert.deepEqual(JSON.parse(await b.read('#output')),draft);
+ assert.match(await b.download('#worksheet','signalharrier-worksheet.md'),/\| cartCount \| 2 \|/);
+ const names=await b.download('#saveTerms','signalharrier-site-names.json');
+ await b.set('#term-cartItems','');await b.chooseFile('#openDraft','names.json',names);await b.waitFor('#loadStatus',/Site names opened/);
+ assert.equal(await b.evaluate('return document.querySelector("#term-cartItems").value'),'cartCount');assert.deepEqual(await b.evaluate('return [...document.querySelectorAll("#rules [data-kind]")].length'),4);
  // The exported file reopens as the same draft; other files change nothing.
  const saved=JSON.stringify(draft);
  await b.evaluate('document.querySelector("#example").value="nested-precedence"');await b.click('#loadExample');

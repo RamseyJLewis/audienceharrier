@@ -1,12 +1,14 @@
 import {reviewMapping} from './mapping-review.mjs';
 import {analyzeDraft,describeDraft,summarizeOutcome} from './audience-analysis.mjs';
 import {capabilities,statusLabels} from './capabilities.mjs';
-import {MAX_DRAFT_BYTES,examples,readDraftFile} from './drafts.mjs';
+import {MAX_DRAFT_BYTES,examples,readSavedFile} from './drafts.mjs';
 import {buildWorksheet,planTestVisitors} from './worksheet.mjs';
+import {TERMS_SCHEMA,VALUE_LENGTH,parseTerms,termSignals} from './site-terms.mjs';
+import {PARAMETER_LENGTH} from './parameter-names.mjs';
 import {catalog,signalNames,operatorNames,createDraft,explainDraft,fixtures,LIMITS} from './core.mjs';
 const $=id=>document.getElementById(id);
 let draft=null,next=0;
-const invalidate=()=>{relabel();draft=null;$('export').disabled=true;$('worksheet').disabled=true;$('testVisitors').textContent='';$('output').textContent='Validate after editing.';$('status').textContent='';$('eligibility').textContent='';$('trace').textContent='';$('mapping').textContent='';$('outline').replaceChildren();$('checks').replaceChildren();$('coverage').textContent='';tryVisitor();$('name').removeAttribute('aria-invalid');};
+const invalidate=()=>{relabel();draft=null;$('export').disabled=true;$('worksheet').disabled=true;$('termsStatus').textContent='';$('testVisitors').textContent='';$('output').textContent='Validate after editing.';$('status').textContent='';$('eligibility').textContent='';$('trace').textContent='';$('mapping').textContent='';$('outline').replaceChildren();$('checks').replaceChildren();$('coverage').textContent='';tryVisitor();$('name').removeAttribute('aria-invalid');};
 // Number visible rules by the same paths that explanations and checks use.
 function relabel(){
  const root=$('rules').firstElementChild;if(!root)return;
@@ -58,6 +60,29 @@ function group(container,depth,node=null){
  else condition(children);
  invalidate();
 }
+// Site names are kept apart from the draft: the neutral export never contains them.
+let terms=null;
+const termInputs=termSignals.map(signal=>{
+ const box=document.createElement('fieldset'),legend=document.createElement('legend');box.className='rule-group';legend.textContent=signalNames[signal];box.append(legend);
+ const input=(label,id,max)=>{const wrap=document.createElement('div'),l=document.createElement('label'),i=document.createElement('input');l.htmlFor=i.id=id;l.textContent=label;i.maxLength=max;i.autocomplete='off';i.spellcheck=false;i.addEventListener('input',invalidate);wrap.append(l,i);box.append(wrap);return i;};
+ const parameter=input('Parameter name','term-'+signal,PARAMETER_LENGTH);
+ const values=catalog[signal].type==='integer'?[]:catalog[signal].values.map(value=>[value,input('Your value for “'+value+'”','term-'+signal+'-'+value,VALUE_LENGTH)]);
+ $('terms').append(box);return {signal,parameter,values};
+});
+function readTerms(){
+ const given={};
+ for(const {signal,parameter,values} of termInputs){
+  const filled=values.map(([value,i])=>[value,i.value.trim()]).filter(([,text])=>text);
+  if(!parameter.value.trim()){if(filled.length)throw Error(signalNames[signal]+': enter a parameter name for these values.');continue;}
+  given[signal]={parameter:parameter.value.trim(),...(values.length?{values:Object.fromEntries(filled)}:{})};
+ }
+ return parseTerms({schema:TERMS_SCHEMA,source:'entered-by-hand',terms:given});
+}
+function showTerms({terms:saved}){
+ for(const {signal,parameter,values} of termInputs){parameter.value=saved[signal]?.parameter??'';for(const [value,i] of values)i.value=saved[signal]?.values?.[value]??'';}
+ $('termsPanel').open=true;invalidate();
+}
+$('saveTerms').addEventListener('click',()=>{try{download(JSON.stringify(readTerms(),null,2),'application/json','signalharrier-site-names.json');$('termsStatus').textContent='Site names file prepared.';}catch(e){$('termsStatus').textContent=e.message;}});
 // Loading replaces the current rules, so the previous ones stay one click away.
 let previous=null,fileRequest=0;
 const snapshot=()=>({name:$('name').value,tree:$('rules').firstElementChild.readNode()});
@@ -75,8 +100,10 @@ $('openDraft').addEventListener('change',async()=>{
   let bytes;try{bytes=await file.arrayBuffer();}catch{throw Error('The file could not be read.');}
   // A newer choice wins if two files are opened in quick succession.
   if(request!==fileRequest)return;
-  const opened=readDraftFile(bytes);previous=snapshot();load(opened,'Draft opened. Validate it to see the results.');
- }catch(e){if(request===fileRequest)$('loadStatus').textContent='Draft not opened. '+e.message+' Your current rules are unchanged.';}
+  const opened=readSavedFile(bytes);
+  if(opened.kind==='terms'){showTerms(opened.value);$('loadStatus').textContent='Site names opened. Your rules are unchanged.';return;}
+  previous=snapshot();load(opened.value,'Draft opened. Validate it to see the results.');
+ }catch(e){if(request===fileRequest)$('loadStatus').textContent='File not opened. '+e.message+' Your current rules are unchanged.';}
  finally{if(request===fileRequest)input.value='';}
 });
 $('undo').addEventListener('click',()=>{fileRequest++;const restore=previous;previous=null;load(restore,'Previous rules restored.');$('name').focus();});
@@ -97,7 +124,10 @@ function tryVisitor(){
  const {outcome,tree}=explainDraft(draft,visitor);
  $('visitorResult').textContent={match:'Match. ','no-match':'No match. ',unknown:'Unknown. '}[outcome]+summarizeOutcome(tree);
 }
-$('preview').addEventListener('click',()=>{try{
+$('preview').addEventListener('click',()=>{
+ // Check site names first, so a mistake there is reported next to those fields.
+ try{terms=readTerms();}catch(e){invalidate();$('termsPanel').open=true;$('termsStatus').textContent=e.message;$('status').textContent='Site names need attention. '+e.message;return;}
+ try{
  draft=createDraft($('name').value,$('rules').firstElementChild.readNode());
  $('output').textContent=JSON.stringify(draft,null,2);$('status').textContent='Validated neutral audience draft; no Adobe compatibility claim.';$('export').disabled=false;$('worksheet').disabled=false;
  const evaluations=Object.entries(fixtures).map(([name,v])=>[name,explainDraft(draft,v)]);
@@ -118,5 +148,5 @@ $('preview').addEventListener('click',()=>{try{
  }catch(e){invalidate();if(/audience name/.test(e.message)){$('name').setAttribute('aria-invalid','true');$('name').focus();}$('status').textContent=e.message;}});
 function download(text,type,filename){const url=URL.createObjectURL(new Blob([text],{type}));const a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 $('export').addEventListener('click',()=>{if(!draft)return;download(JSON.stringify(draft,null,2),'application/json','signalharrier-draft.json');$('status').textContent='Draft JSON export prepared.';});
-$('worksheet').addEventListener('click',()=>{if(!draft)return;download(buildWorksheet(draft),'text/markdown','signalharrier-worksheet.md');$('status').textContent='Worksheet prepared. It is a manual guide, not an Adobe import file.';});
+$('worksheet').addEventListener('click',()=>{if(!draft)return;download(buildWorksheet(draft,terms),'text/markdown','signalharrier-worksheet.md');$('status').textContent='Worksheet prepared. It is a manual guide, not an Adobe import file.';});
 group($('rules'),1);

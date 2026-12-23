@@ -112,7 +112,7 @@ test('origin, document, top-level status and consent are rechecked at capture an
 test('the proposed policy uses no browser, storage or network API and is not packaged',async()=>{
  const code=(await readFile(new URL('../proposed/capture-contract.mjs',import.meta.url),'utf8')).replace(/^\s*\/\/.*$/gm,'');
  assert.doesNotMatch(code,/\b(document|window|globalThis|navigator|location|chrome|browser|localStorage|sessionStorage|indexedDB|fetch|XMLHttpRequest|WebSocket|eval|Function|console|Date)\b\s*[.(]/);
- assert.deepEqual([...code.matchAll(/from '([^']+)'/g)].map(m=>m[1]),['../demo/core.mjs']);
+ assert.deepEqual([...code.matchAll(/from '([^']+)'/g)].map(m=>m[1]),['../demo/core.mjs','../demo/parameter-names.mjs']);
  assert.ok(previewFiles.every(([source])=>source.startsWith('demo/')));
 });
 test('every verified capability names existing tests, and vendor work is never called verified',async()=>{
