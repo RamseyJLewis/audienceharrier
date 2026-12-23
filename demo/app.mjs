@@ -76,7 +76,7 @@ $('preview').addEventListener('click',()=>{try{
  tryVisitor();
  const analysis=analyzeDraft(draft);
  items($('checks'),analysis.findings.length?analysis.findings.map(f=>({text:(f.severity==='problem'?'Problem: ':'Warning: ')+f.message,className:f.severity})):[{text:'No contradictions or redundant rules found.'}]);
- $('coverage').textContent='Matches '+analysis.coverage.matched+' of '+analysis.coverage.total+' synthetic value combinations. This is not an audience size or traffic estimate.';
+ $('coverage').textContent='Matches '+analysis.coverage.matched+' of '+analysis.coverage.total+' synthetic value combinations. This is not an audience size or traffic estimate. '+analysis.domain;
  if(analysis.findings.some(f=>f.severity==='problem'))$('status').textContent='Draft is valid, but part of it can never match. See Audience checks.';
  const lines=(node,indent='')=>node.kind==='group'
    ?[indent+node.path+' · '+node.logic+' · '+node.outcome+' — '+node.reason,...node.children.flatMap(child=>lines(child,indent+'  '))]
