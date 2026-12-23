@@ -24,3 +24,9 @@ Public documentation reviewed:
 - [Mobile targeting](https://experienceleague.adobe.com/en/docs/target/using/audiences/create-audiences/categories-audiences/mobile)
 - [Custom parameters](https://experienceleague.adobe.com/en/docs/target/using/audiences/create-audiences/categories-audiences/custom-parameters)
 - [Target API overview](https://experienceleague.adobe.com/en/docs/target-dev/developer/api/target-api-overview)
+
+
+## Additional December 23 compatibility gate
+Adobe's [audience category guide](https://experienceleague.adobe.com/en/docs/target/using/audiences/create-audiences/categories-audiences/target-rules) documents OR behavior when multiple values are added within a category; same-parameter AND conditions require a custom expression. Applying default category operators could therefore silently misrepresent a neutral range (e.g. cartItems at least one AND at most three). Advisory v2 flags repeated signals across different children of an AND group, including nested branches. It does not create a custom expression, prove nested precedence, or serialize a vendor request. OR-only alternative groups are not flagged by this check; that is not Adobe equivalence.
+
+All 12 neutral signal/operator pairs and 206 present-value evaluations, missing values, nested group risk and privacy-negative fixtures pass in the local suite (15 tests). This is neutral evaluation compatibility, not Adobe tenant compatibility. Retain the unverified neutral export and require an authorized synthetic tenant for the exact at.js / Web SDK data contract before implementing any vendor payload. No request was sent to Adobe APIs.
