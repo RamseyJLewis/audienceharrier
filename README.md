@@ -5,7 +5,7 @@
 Part of **Harrier CX Systems** (working brand), formerly LiftLab.Audience. Audience rule composition and eventual reviewed Adobe Target export.
 
 ## Safe offline demo
-Serve the repository locally (e.g. `python3 -m http.server 8000 --bind 127.0.0.1`) and open `http://127.0.0.1:8000/demo/`. Compose rules from the synthetic signal catalog, validate and download neutral draft JSON. This export is **not Adobe Target-ready**; adapter compatibility must be verified. No network requests, page inspection, identifiers or keys are needed in the demo.
+Build the allowlisted preview with `node scripts/build-preview.mjs`, serve only its output (e.g. `python3 -m http.server 8000 --bind 127.0.0.1 --directory dist-preview`) and open `http://127.0.0.1:8000/`. Compose rules from the synthetic signal catalog, validate and download neutral draft JSON. This export is **not Adobe Target-ready**; adapter compatibility must be verified. No network requests, page inspection, identifiers or keys are needed in the demo.
 
 ## Legacy prototype
 The prior documentation describes a console tool for runtime signal scanning and a Target audience export. Its actual implementation and mappings need review before use. Do not run on real/client pages or read/export cookies, personal/profile IDs or sensitive runtime values.
@@ -20,7 +20,7 @@ The neutral export now uses an explicit recursive group/condition AST (up to 3 g
 
 A static inventory of both legacy files found cookie/identifier references, DOM access and HTML insertion. The legacy files remain unchanged, excluded from preview packaging, and must not be run on client pages. Real capture, Adobe export mapping and browser permissions are separate review milestones.
 
-The preview additionally shows a [documentation-backed Adobe mapping review](docs/ADOBE-MAPPING-REVIEW.md) per condition. It identifies candidate concepts and tenant-contract requirements, but does not produce an Adobe payload or verify eligibility in Target. Run `node --test tests/*.test.mjs`; with Chrome and matching ChromeDriver run `node scripts/browser-check.mjs`. CI retains synthetic screenshots separately from the browser-only preview.
+The preview additionally shows a [documentation-backed Adobe mapping review](docs/ADOBE-MAPPING-REVIEW.md) per condition. It identifies candidate concepts, same-parameter AND group risks and tenant-contract requirements, but does not produce an Adobe payload or verify eligibility in Target. Run `node --test tests/*.test.mjs`; with Chrome and matching ChromeDriver run `node scripts/browser-check.mjs`. CI retains synthetic screenshots separately from the browser-only preview.
 
 ### Eligibility explanations
-The synthetic preview includes expandable rule-by-rule reasoning for each of the three fixed fixtures. Paths mirror the neutral draft and mapping review. Observations are from the predefined catalog only; missing signals are unknown. Real visitor eligibility and Adobe compatibility are not established.
+The synthetic preview includes expandable rule-by-rule reasoning for each of the three fixed fixtures. Paths mirror the neutral draft and mapping review. Observations are from the predefined catalog only; missing signals are unknown. Real visitor eligibility and Adobe compatibility are not established. The [proposed privacy capture design](docs/PRIVACY-CAPTURE-DESIGN.md) is a separate reviewed milestone, not permission to capture.
