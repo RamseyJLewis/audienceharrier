@@ -1,33 +1,50 @@
 import {reviewMapping} from './mapping-review.mjs';
+import {analyzeDraft,describeDraft,summarizeOutcome} from './audience-analysis.mjs';
 import {catalog,signalNames,operatorNames,createDraft,explainDraft,fixtures,LIMITS} from './core.mjs';
 const $=id=>document.getElementById(id);
 let draft=null,next=0;
-const invalidate=()=>{draft=null;$('export').disabled=true;$('output').textContent='Validate after editing.';$('status').textContent='';$('eligibility').textContent='';$('trace').textContent='';$('mapping').textContent='';};
+const invalidate=()=>{relabel();draft=null;$('export').disabled=true;$('output').textContent='Validate after editing.';$('status').textContent='';$('eligibility').textContent='';$('trace').textContent='';$('mapping').textContent='';$('outline').replaceChildren();$('checks').replaceChildren();$('coverage').textContent='';$('name').removeAttribute('aria-invalid');};
+// Number visible rules by the same paths that explanations and checks use.
+function relabel(){
+ const root=$('rules').firstElementChild;if(!root)return;
+ const visit=(el,path)=>{
+  const name=path.join('.');
+  if(el.dataset.kind==='group'){
+   el.querySelector(':scope > legend').textContent=path.length?'Group '+name:'Root group';
+   [...el.querySelector(':scope > .group-children').children].forEach((child,i)=>visit(child,[...path,i+1]));
+  }else el.setAttribute('aria-label','Condition '+name);
+  if(path.length)el.querySelector(el.dataset.kind==='group'?':scope > .actions > .danger':':scope > .danger').setAttribute('aria-label',(el.dataset.kind==='group'?'Remove group ':'Remove condition ')+name);
+ };
+ visit(root,[]);
+}
+function items(target,entries){target.replaceChildren(...entries.map(({text,className='',depth=0})=>{const li=document.createElement('li');li.textContent=text;li.className=className+(depth?' depth-'+depth:'');return li;}));}
+// Keep keyboard users in place when the control they used disappears.
+function removeAndFocus(el){const parent=el.parentElement,near=el.nextElementSibling??el.previousElementSibling;el.remove();invalidate();(near?.querySelector('select')??parent.parentElement.querySelector(':scope > .actions button')).focus();}
 function field(label,id,entries){const box=document.createElement('div'),l=document.createElement('label'),s=document.createElement('select');l.htmlFor=id;l.textContent=label;s.id=id;for(const [value,text] of entries){const o=document.createElement('option');o.value=String(value);o.textContent=text;s.append(o);}box.append(l,s);return {box,s};}
 function setOptions(select,entries){select.replaceChildren();for(const [value,text] of entries){const o=document.createElement('option');o.value=String(value);o.textContent=text;select.append(o);}}
 function count(kind){return $('rules').querySelectorAll('[data-kind="'+kind+'"]').length;}
 function button(label,action,kind=''){const b=document.createElement('button');b.type='button';b.textContent=label;b.className=kind;b.addEventListener('click',action);return b;}
 function condition(container){
  if(count('condition')>=LIMITS.conditions){$('status').textContent='Maximum 12 conditions.';return;}
- const id=++next,row=document.createElement('div');row.className='rule';row.dataset.kind='condition';
+ const id=++next,row=document.createElement('div');row.className='rule';row.dataset.kind='condition';row.setAttribute('role','group');
  const a=field('Signal','signal-'+id,Object.entries(signalNames)),b=field('Operator','operator-'+id,[]),v=field('Value','value-'+id,[]);
  function refresh(){const entry=catalog[a.s.value];setOptions(b.s,entry.operators.map(x=>[x,operatorNames[x]]));setOptions(v.s,entry.values.map(x=>[x,String(x)]));invalidate();}
  a.s.addEventListener('change',refresh);b.s.addEventListener('change',invalidate);v.s.addEventListener('change',invalidate);
- row.append(a.box,b.box,v.box,button('Remove condition',()=>{row.remove();invalidate();},'danger'));
+ row.append(a.box,b.box,v.box,button('Remove condition',()=>removeAndFocus(row),'danger'));
  row.readNode=()=>({kind:'condition',signal:a.s.value,operator:b.s.value,value:catalog[a.s.value].type==='integer'?Number(v.s.value):v.s.value});
  container.append(row);refresh();
 }
 function group(container,depth){
  if(depth>LIMITS.depth||count('group')>=LIMITS.groups||count('condition')>=LIMITS.conditions){$('status').textContent='Group depth or count limit reached.';return;}
  const id=++next,el=document.createElement('fieldset');el.className='rule-group';el.dataset.kind='group';
- const legend=document.createElement('legend');legend.textContent=depth===1?'Root group':'Nested group '+id;
+ const legend=document.createElement('legend');
  const logic=field('Match logic','logic-'+id,[['AND','All conditions (AND)'],['OR','Any condition (OR)']]);
  logic.s.addEventListener('change',invalidate);
  const children=document.createElement('div');children.className='stack group-children';
  const actions=document.createElement('div');actions.className='actions';
  actions.append(button('Add condition',()=>condition(children)));
  if(depth<LIMITS.depth)actions.append(button('Add group',()=>group(children,depth+1)));
- if(depth>1)actions.append(button('Remove group',()=>{el.remove();invalidate();},'danger'));
+ if(depth>1)actions.append(button('Remove group',()=>removeAndFocus(el),'danger'));
  el.append(legend,logic.box,children,actions);
  el.readNode=()=>({kind:'group',logic:logic.s.value,children:Array.from(children.children).map(node=>node.readNode())});
  container.append(el);condition(children);invalidate();
@@ -37,12 +54,17 @@ $('preview').addEventListener('click',()=>{try{
  draft=createDraft($('name').value,$('rules').firstElementChild.readNode());
  $('output').textContent=JSON.stringify(draft,null,2);$('status').textContent='Validated neutral audience draft; no Adobe compatibility claim.';$('export').disabled=false;
  const evaluations=Object.entries(fixtures).map(([name,v])=>[name,explainDraft(draft,v)]);
- $('eligibility').textContent=evaluations.map(([name,result])=>name+': '+result.outcome).join('\n');
+ $('eligibility').textContent=evaluations.map(([name,result])=>name+': '+result.outcome+'\n  '+summarizeOutcome(result.tree)).join('\n');
+ items($('outline'),describeDraft(draft).map(({path,depth,text})=>({text:(path==='root'?'':path+' · ')+text,depth})));
+ const analysis=analyzeDraft(draft);
+ items($('checks'),analysis.findings.length?analysis.findings.map(f=>({text:(f.severity==='problem'?'Problem: ':'Warning: ')+f.message,className:f.severity})):[{text:'No contradictions or redundant rules found.'}]);
+ $('coverage').textContent='Matches '+analysis.coverage.matched+' of '+analysis.coverage.total+' synthetic value combinations. This is not an audience size or traffic estimate.';
+ if(analysis.findings.some(f=>f.severity==='problem'))$('status').textContent='Draft is valid, but part of it can never match. See Audience checks.';
  const lines=(node,indent='')=>node.kind==='group'
    ?[indent+node.path+' · '+node.logic+' · '+node.outcome+' — '+node.reason,...node.children.flatMap(child=>lines(child,indent+'  '))]
    :[indent+node.path+' · '+signalNames[node.signal]+' '+operatorNames[node.operator].toLowerCase()+' '+node.expected+' — '+node.outcome+' (observed: '+(node.observed??'absent')+'). '+node.reason];
  $('trace').textContent=evaluations.map(([name,result])=>[name,...lines(result.tree)].join('\n')).join('\n\n');
  const review=reviewMapping(draft);$('mapping').textContent=review.conditions.map(c=>c.path+' · '+c.signal+' → '+c.category+(c.candidateEvaluator?' · candidate evaluator “'+c.candidateEvaluator+'”':'')+' ('+c.status+')\n'+c.note).join('\n\n')+'\n\n'+review.grouping+(review.groupRisks.length?'\n\n'+review.groupRisks.map(r=>r.path+' · '+r.signal+' — '+r.note).join('\n\n'):'');
- }catch(e){invalidate();$('status').textContent=e.message;}});
+ }catch(e){invalidate();if(/audience name/.test(e.message)){$('name').setAttribute('aria-invalid','true');$('name').focus();}$('status').textContent=e.message;}});
 $('export').addEventListener('click',()=>{if(!draft)return;const url=URL.createObjectURL(new Blob([JSON.stringify(draft,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='signalharrier-draft.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);$('status').textContent='Draft JSON export prepared.';});
 group($('rules'),1);

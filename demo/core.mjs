@@ -71,6 +71,14 @@ export const fixtures=Object.freeze({
  mobileNew:Object.freeze({pageType:'homepage',deviceType:'mobile',visitorType:'new',locale:'pt-BR',cartItems:0}),
  incomplete:Object.freeze({pageType:'checkout',deviceType:'mobile'})
 });
+const comparisons=Object.freeze({equals:(a,b)=>a===b,not_equals:(a,b)=>a!==b,at_least:(a,b)=>a>=b,at_most:(a,b)=>a<=b});
+export const compareValue=(operator,observed,expected)=>comparisons[operator](observed,expected);
+// Three-valued group logic: a missing value never silently becomes a match or a failure.
+export function decide(logic,outcomes){
+ return logic==='AND'
+  ?outcomes.includes('no-match')?'no-match':outcomes.includes('unknown')?'unknown':'match'
+  :outcomes.includes('match')?'match':outcomes.includes('unknown')?'unknown':'no-match';
+}
 // Evaluate the validated rule once and retain why each synthetic condition
 // matched, failed, or was unknown. No real visitor state is accepted.
 export function explainDraft(draft,fixture){
@@ -79,10 +87,7 @@ export function explainDraft(draft,fixture){
  function visit(node,path){
   if(node.kind==='group'){
    const children=node.children.map((child,i)=>visit(child,[...path,i+1]));
-   const outcomes=children.map(child=>child.outcome);
-   const outcome=node.logic==='AND'
-     ?outcomes.includes('no-match')?'no-match':outcomes.includes('unknown')?'unknown':'match'
-     :outcomes.includes('match')?'match':outcomes.includes('unknown')?'unknown':'no-match';
+   const outcome=decide(node.logic,children.map(child=>child.outcome));
    const reason=node.logic==='AND'
      ?outcome==='match'?'Every child matched.':outcome==='no-match'?'At least one child did not match.':'No child failed, but at least one is unknown.'
      :outcome==='match'?'At least one child matched.':outcome==='no-match'?'Every child did not match.':'No child matched, but at least one is unknown.';
@@ -92,7 +97,7 @@ export function explainDraft(draft,fixture){
   const base={kind:'condition',path:path.join('.'),signal,operator,expected};
   if(!Object.hasOwn(values,signal))return {...base,observed:null,outcome:'unknown',reason:'Signal absent from this synthetic fixture.'};
   const observed=values[signal];
-  const matched=({equals:()=>observed===expected,not_equals:()=>observed!==expected,at_least:()=>observed>=expected,at_most:()=>observed<=expected}[operator]());
+  const matched=compareValue(operator,observed,expected);
   return {...base,observed,outcome:matched?'match':'no-match',reason:matched?'Condition satisfied.':'Condition not satisfied.'};
  }
  const tree=visit(safe.tree,[]);

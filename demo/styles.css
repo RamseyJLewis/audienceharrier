@@ -19,3 +19,11 @@ details pre{margin-top:10px}
 .hx-product-title{display:flex;align-items:center;gap:12px;min-width:0}
 .hx-product-mark{display:block;width:48px;height:48px;flex-shrink:0}
 @media(max-width:400px){.hx-product-mark{width:40px;height:40px}.hx-product-title{gap:9px}}
+
+/* Plain-language rule outline and audience checks. */
+.outline,.checks{margin:0;padding:0;list-style:none;font-size:14px;color:var(--mist);overflow-wrap:anywhere}
+.outline li,.checks li{padding:3px 0}
+.outline .depth-1{padding-left:18px}.outline .depth-2{padding-left:36px}.outline .depth-3{padding-left:54px}
+.checks .problem,.checks .warning{border-left:3px solid var(--signal);padding:6px 10px;margin-bottom:6px;color:var(--ice)}
+.checks .problem{border-left-color:var(--danger)}
+[aria-invalid=true]{border-color:var(--danger)}

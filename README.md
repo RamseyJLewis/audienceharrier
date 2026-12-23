@@ -24,3 +24,6 @@ The preview additionally shows a [documentation-backed Adobe mapping review](doc
 
 ### Eligibility explanations
 The synthetic preview includes expandable rule-by-rule reasoning for each of the three fixed fixtures. Paths mirror the neutral draft and mapping review. Observations are from the predefined catalog only; missing signals are unknown. Real visitor eligibility and Adobe compatibility are not established. The [proposed privacy capture design](docs/PRIVACY-CAPTURE-DESIGN.md) is a separate reviewed milestone, not permission to capture.
+
+### Audience checks
+After validation, the preview describes the rule in plain language and tests it against every synthetic value combination. It reports rules that can never match, match everything, or have no effect. The combination count is not an audience size, reach or traffic estimate.
