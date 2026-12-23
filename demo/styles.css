@@ -44,3 +44,6 @@ details pre{margin-top:10px}
 
 /* Optional site names. */
 #terms{margin:12px 0}#terms .rule-group{display:grid;gap:10px}
+
+/* Product tagline. */
+.tagline{margin-top:14px;color:var(--ice);font-size:1.2rem;font-weight:500;letter-spacing:-.01em}.tagline+.lead{margin-top:6px}

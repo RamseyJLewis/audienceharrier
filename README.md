@@ -1,44 +1,97 @@
 # SignalHarrier
 
-![Product mark](demo/product-mark.png)
+![SignalHarrier product mark](demo/product-mark.png)
 
-Part of **Harrier CX Systems** (working brand), formerly LiftLab.Audience. Audience rule composition and eventual reviewed Adobe Target export.
+**Make audience rules understandable.**
 
-## Safe offline demo
-Build the allowlisted preview with `node scripts/build-preview.mjs`, serve only its output (e.g. `python3 -m http.server 8000 --bind 127.0.0.1 --directory dist-preview`) and open `http://127.0.0.1:8000/`. Compose rules from the synthetic signal catalog, validate and download neutral draft JSON. This export is **not Adobe Target-ready**; adapter compatibility must be verified. No network requests, page inspection, identifiers or keys are needed in the demo.
+SignalHarrier is an audience design tool for personalization practitioners and implementation teams. It turns audience intent into explicit rules that can be reviewed, tested and handed off before an experience goes live.
 
-## Legacy prototype
-The prior documentation describes a console tool for runtime signal scanning and a Target audience export. Its actual implementation and mappings need review before use. Do not run on real/client pages or read/export cookies, personal/profile IDs or sensitive runtime values.
+Part of **Harrier CX** — independent tools for digital experience teams. Formerly LiftLab.Audience.
 
-- Tests: `node --test tests/*.test.mjs`
-- [User guide](docs/USER-GUIDE.md) · [Build roadmap](ROADMAP.md) · [Design and development instructions](AGENTS.md)
+## Current state
 
-Existing MIT licensing is unchanged.
+This is a development preview under independent review, not a release. It works on a fixed catalog of synthetic signals and has no connection to a website or to Adobe Target.
 
-## Rule engine (version 2)
-The neutral export now uses an explicit recursive group/condition AST (up to 3 group levels, 6 groups and 12 conditions). AND/OR groups preserve nesting; allowed enum operators compare fixture values and the bounded integer cart-items fixture supports at-least/at-most. Strict plain data validation rejects unknown fields, malformed or duplicate siblings, accessors, cycles, and incompatible value types. The synthetic eligibility preview returns match/no-match/unknown using three-valued logic; missing data never becomes a not-equals match. JSON round-trip validation treats a v1 draft as unsupported rather than misinterpreting its grammar. This is an intentional preview schema version change, not an Adobe-compatible format.
+You can:
 
-A static inventory of both legacy files found cookie/identifier references, DOM access and HTML insertion. The legacy files remain unchanged, excluded from preview packaging, and must not be run on client pages. Real capture, Adobe export mapping and browser permissions are separate review milestones.
+- Compose nested AND/OR conditions and read the rule back in plain language.
+- See which rules contradict each other, match everything or change nothing.
+- Try synthetic visitors and see, rule by rule, why each one matches, does not match or is unknown.
+- Save a neutral draft and reopen it later.
+- Download a build worksheet with test visitors for the person who builds the audience by hand.
 
-The preview additionally shows a [documentation-backed Adobe mapping review](docs/ADOBE-MAPPING-REVIEW.md) per condition. It identifies candidate concepts, same-parameter AND group risks and tenant-contract requirements, but does not produce an Adobe payload or verify eligibility in Target. Run `node --test tests/*.test.mjs`; with Chrome and matching ChromeDriver run `node scripts/browser-check.mjs`. CI retains synthetic screenshots separately from the browser-only preview.
+**Adobe Target compatibility is unverified.** Drafts are not Adobe import files, and the worksheet is a guide for human implementation and testing in your own tenant. No production integration or live signal capture is approved. The preview lists what is verified, advisory, proposed and not built; the source is [demo/capabilities.mjs](demo/capabilities.mjs).
 
-### Eligibility explanations
-The synthetic preview includes expandable rule-by-rule reasoning for each of the three fixed fixtures. Paths mirror the neutral draft and mapping review. Observations are from the predefined catalog only; missing signals are unknown. Real visitor eligibility and Adobe compatibility are not established. The [proposed privacy capture design](docs/PRIVACY-CAPTURE-DESIGN.md) is a separate reviewed milestone, not permission to capture.
+## Run it locally
+
+You need Node.js 24 and Python 3, or any other static file server.
+
+```sh
+node scripts/build-preview.mjs
+python3 -m http.server 8000 --bind 127.0.0.1 --directory dist-preview
+```
+
+Open `http://127.0.0.1:8000/`. The build refuses to overwrite an existing `dist-preview` folder, so remove that folder before you rebuild. Then follow the [user guide](docs/USER-GUIDE.md).
+
+## Tech stack
+
+| Part | Technology |
+|---|---|
+| Page | HTML, CSS and native JavaScript modules. No framework, bundler or runtime package |
+| Rule engine | Deterministic JavaScript with three-valued logic: match, no match or unknown. No AI |
+| Files | Versioned JSON for drafts (`harrier-audience-draft/2`) and site names (`harrier-site-terms/1`), Markdown for the worksheet |
+| Storage and network | None. The page may load only its own files, enforced by a content security policy. Nothing is saved in the browser |
+| Packaging | A Node.js script that copies an exact file list and writes SHA-256 checksums |
+| Checks | Node.js test runner, Chrome through WebDriver, and GitHub Actions |
+
+Adobe Target is a subject of the mapping review, not part of the stack. There is no Adobe SDK, API client or credential here.
+
+## Run the checks
+
+```sh
+node --test tests/*.test.mjs
+node scripts/browser-check.mjs
+```
+
+The second command needs Chrome and a matching ChromeDriver. CI runs both on every pull request.
+
+## How it works
+
+### Rules
+A draft is a tree of groups and conditions, with up to 3 group levels, 6 groups and 12 conditions. Validation rejects unknown fields, duplicate siblings, cycles and values of the wrong type. Drafts from version 1 are refused rather than misread.
+
+### Unknown results
+A missing signal gives "unknown", never "not equal". The preview explains each result with the same paths used in the draft.
 
 ### Audience checks
-After validation, the preview describes the rule in plain language and tests it against every synthetic value combination. It reports rules that can never match, match everything, or have no effect. Findings cover the declared signal types only: one text value, or a whole number from zero up for cart items. The combination count is not an audience size, reach or traffic estimate.
+Every combination of synthetic values is tested. Findings cover the declared signal types only: one text value, or a whole number from zero up for cart items. The combination count is not an audience size, reach or traffic estimate.
 
-### Synthetic scenarios
-[fixtures/signal-scenarios.json](fixtures/signal-scenarios.json) holds hand-written audiences, signal snapshots and expected results. In the preview, “Try a synthetic visitor” evaluates a visitor assembled from catalog values. Nothing is read from a page.
+### Adobe mapping review
+Each condition gets candidate Target categories and open questions from [public documentation](docs/ADOBE-MAPPING-REVIEW.md). It produces no Adobe payload.
 
-### Reopening drafts
-Open a saved draft or load an example from the top of the composer. Loading replaces the current rules. “Undo load” switches between the previous and loaded rules and keeps edits to both, until the next load. The same applies when a site names file replaces typed names. Files are read on the device and are not uploaded or stored.
+### Build worksheet and site names
+You can type in your site's own parameter names and category values. They appear in the worksheet only, which cannot be signed off while a needed name is missing. SignalHarrier checks their format and obvious personal-data patterns, and never compares them with a site or Adobe Target. Do not enter personal data.
 
-### Build worksheet
-“Download build worksheet” produces a Markdown guide for building and testing the audience by hand. It lists made-up test visitors and their expected results from the SignalHarrier engine. It is not an Adobe import file, and Adobe Target results may differ.
+### Reopening and undoing
+Files are read on the device and are not uploaded. "Undo load" switches between the previous and loaded rules, or site names, and keeps edits to both until the next load.
 
-### Your site’s names
-You can type in the parameter names and category values your own site uses. They appear in the build worksheet and can be saved as a separate file. The worksheet cannot be signed off while a needed name is missing. SignalHarrier checks their format and obvious personal-data patterns only and never compares them with a site or Adobe Target. Do not enter personal data.
+### Test scenarios
+[fixtures/signal-scenarios.json](fixtures/signal-scenarios.json) holds hand-written audiences, visitors and expected results that the tests use.
 
-### What is verified
-The preview lists each capability as verified on synthetic data, advisory, proposed or not built. The source is [demo/capabilities.mjs](demo/capabilities.mjs). Nothing is verified in Adobe Target or on a real site. See [proposed decisions](docs/DECISIONS.md).
+## Legacy prototype
+
+`V-1.js` and `V-2` are the original browser-console scripts, written in browser JavaScript with DOM APIs. They are kept for history and are not in the preview package. They read cookies, identifiers and page data and insert HTML into the page. Do not run them on real or client sites. Their "Adobe Target" output was never verified.
+
+## Documentation
+
+- [User guide](docs/USER-GUIDE.md)
+- [Adobe mapping review](docs/ADOBE-MAPPING-REVIEW.md)
+- [Proposed privacy and capture design](docs/PRIVACY-CAPTURE-DESIGN.md), which is not permission to capture
+- [Proposed decisions](docs/DECISIONS.md)
+- [Roadmap](ROADMAP.md) and [design and development instructions](AGENTS.md)
+
+## License
+
+MIT (existing license terms unchanged).
+
+Built by [Ramsey Lewis](https://ramseyjlewis.com).

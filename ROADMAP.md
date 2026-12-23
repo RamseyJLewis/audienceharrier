@@ -1,7 +1,7 @@
 # SignalHarrier — build roadmap
 
 ## Current state
-Legacy README documents a console-injected audience signal scanner and Adobe Target JSON builder. The exact legacy script was not retrieved during initial review; inspect actual file names and behavior in the repo before altering it. The new `demo/` is an offline synthetic audience rule composer with versioned neutral JSON draft export. Adobe compatibility remains unverified.
+`demo/` is an offline composer for synthetic audience rules with a neutral JSON draft, a build worksheet and optional site names. `V-1.js` and `V-2` are the legacy console scripts, kept unchanged and out of the preview package. Adobe compatibility remains unverified. The sprints below record how it got here.
 
 ## Next sprint
 1. Inventory legacy script and establish a synthetic signal catalog; local read-only inspection of explicitly selected allowlisted signals only. No cookie values, ECID, profile IDs, personal info, full URLs, sensitive data-layer values, hidden form values or arbitrary getters. No automatic network requests, storage, telemetry or page mutation beyond opt-in tool UI.
@@ -80,3 +80,8 @@ Advisory v2 flags same-parameter AND across group branches (default Adobe catego
 - [x] A user guide explains results, the worksheet and the limits, with five review tasks for testers. A test keeps its limits and signal list in step with the code.
 - [x] The proposed adapter contract adds the review's conditions: watch between calls, and prove isolation before any capture.
 - [ ] No tester has used the guide yet.
+
+## Sprint 15 — Harrier CX brand and README
+- [x] The README and page use the reviewed product copy, and the README lists the technologies in this branch. Tests compare that list with the code.
+- [x] ChatGPT's README pull request (#11) is merged into this branch, so its wording is reconciled once at the top of the stack.
+- [ ] Domain and trademark clearance remain pending.
