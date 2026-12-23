@@ -31,3 +31,7 @@ Implemented strict version 2 AST, bounded nested grouping, typed enum/numeric pr
 ## Sprint 5 — Harrier CX precision design language
 - Owner-approved graphite/glacier identity, shared wing emblem, independent product accent and legible bright actions. Stats reports use light reading surfaces. No runtime imports, dependencies, telemetry, changes to statistical/rule/model logic, or vendor integrations.
 - Re-run unit, preview packaging and loopback browser checks; review screenshots and print where applicable. Existing private hosted versions remain unchanged until explicitly updated after review.
+
+
+## Sprint 6 — compatibility matrix and proposed privacy capture boundary
+Advisory v2 flags same-parameter AND across group branches (default Adobe category multi-value behavior differs; custom expression requires review). All 12 neutral signal/operator pairs and 206 present-value combinations, missing data and unsafe-field examples tested. Local suite 15 passed. See [public-documentation compatibility review](docs/ADOBE-MAPPING-REVIEW.md) and [proposed capture design](docs/PRIVACY-CAPTURE-DESIGN.md). Neutral export still the only export; no live capture, extension, Adobe payload, vendor account or deployment.
