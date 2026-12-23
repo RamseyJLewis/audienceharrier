@@ -1,4 +1,6 @@
-# AudienceHarrier
+# SignalHarrier
+
+![Product mark](demo/product-mark.png)
 
 Part of **Harrier CX Systems** (working brand), formerly LiftLab.Audience. Audience rule composition and eventual reviewed Adobe Target export.
 

@@ -44,5 +44,5 @@ $('preview').addEventListener('click',()=>{try{
  $('trace').textContent=evaluations.map(([name,result])=>[name,...lines(result.tree)].join('\n')).join('\n\n');
  const review=reviewMapping(draft);$('mapping').textContent=review.conditions.map(c=>c.path+' · '+c.signal+' → '+c.category+' ('+c.status+')\n'+c.note).join('\n\n')+'\n\n'+review.grouping;
  }catch(e){invalidate();$('status').textContent=e.message;}});
-$('export').addEventListener('click',()=>{if(!draft)return;const url=URL.createObjectURL(new Blob([JSON.stringify(draft,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='audienceharrier-draft.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);$('status').textContent='Draft JSON export prepared.';});
+$('export').addEventListener('click',()=>{if(!draft)return;const url=URL.createObjectURL(new Blob([JSON.stringify(draft,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='signalharrier-draft.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);$('status').textContent='Draft JSON export prepared.';});
 group($('rules'),1);

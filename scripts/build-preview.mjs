@@ -5,7 +5,7 @@ import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-export const previewFiles = [["demo/index.html","index.html"],["demo/styles.css","styles.css"],["demo/app.mjs","app.mjs"],["demo/core.mjs","core.mjs"],["demo/mapping-review.mjs","mapping-review.mjs"]];
+export const previewFiles = [["demo/index.html","index.html"],["demo/styles.css","styles.css"],["demo/app.mjs","app.mjs"],["demo/core.mjs","core.mjs"],["demo/mapping-review.mjs","mapping-review.mjs"],["demo/harrier-mark.png","harrier-mark.png"],["demo/product-mark.png","product-mark.png"]];
 export async function buildPreview(output = join(root, 'dist-preview')) {
   const entries = [];
   for (const [source, name] of previewFiles) {
@@ -21,7 +21,7 @@ export async function buildPreview(output = join(root, 'dist-preview')) {
     await writeFile(join(output, name), bytes, { flag: 'wx' });
   }
   await writeFile(join(output, 'preview-manifest.json'), JSON.stringify({
-    product: 'AudienceHarrier', kind: 'synthetic-preview', productionReady: false,
+    product: 'SignalHarrier', kind: 'synthetic-preview', productionReady: false,
     files: entries.map(({ name, sha256, bytes }) => ({ name, sha256, size: bytes.length }))
   }, null, 2) + '\n', { flag: 'wx' });
 }

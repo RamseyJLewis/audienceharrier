@@ -13,3 +13,9 @@ pre{font-size:13px;line-height:1.65} details summary{cursor:pointer;color:var(--
 details pre{margin-top:10px}
 .bar span:not(.brand-mark){color:var(--dim)}
 @media(max-width:760px){.panel{padding:18px}.layout{gap:16px}}
+
+/* Harrier CX 0.3.0 local brand artwork. */
+.hx-brand-mark{display:block;width:34px;height:34px;flex-shrink:0}
+.hx-product-title{display:flex;align-items:center;gap:12px;min-width:0}
+.hx-product-mark{display:block;width:48px;height:48px;flex-shrink:0}
+@media(max-width:400px){.hx-product-mark{width:40px;height:40px}.hx-product-title{gap:9px}}

@@ -1,4 +1,4 @@
-# AudienceHarrier — build roadmap
+# SignalHarrier — build roadmap
 
 ## Current state
 Legacy README documents a console-injected audience signal scanner and Adobe Target JSON builder. The exact legacy script was not retrieved during initial review; inspect actual file names and behavior in the repo before altering it. The new `demo/` is an offline synthetic audience rule composer with versioned neutral JSON draft export. Adobe compatibility remains unverified.
