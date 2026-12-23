@@ -70,8 +70,24 @@ export function planTestVisitors(value){
 const plain=text=>String(text).replace(/[\\`*_{}[\]()<>#+!|~&:.@-]/g,'\\$&');
 const table=(head,rows)=>['| '+head.join(' | ')+' |','|'+head.map(()=>'---').join('|')+'|',...rows.map(row=>'| '+row.join(' | ')+' |')];
 const results={match:'Match','no-match':'No match'};
+// Everything that must be settled before a person can sign off the finished audience.
+export function reviewWorksheet(value,termsValue=emptyTerms()){
+ const draft=parseDraft(value),terms=parseTerms(termsValue),plan=planTestVisitors(draft);
+ // Values used by the rule or by any test visitor that still have no site value.
+ const gaps=plan.signals.filter(signal=>termSignals.includes(signal)).flatMap(signal=>{
+  if(!terms.terms[signal])return [signalNames[signal]+': parameter name and values'];
+  const used=[...plan.visitors,...plan.missing].map(v=>v.visitor).filter(v=>Object.hasOwn(v,signal)).map(v=>v[signal]);
+  const needed=new Set([...conditionsOf(draft.tree).filter(c=>c.signal===signal).map(c=>c.value),...used]);
+  return [...needed].filter(v=>siteTerm(terms,signal,v)?.value==null).map(v=>signalNames[signal]+': site value for '+v);
+ });
+ const blockers=[];
+ if(plan.constant)blockers.push('This audience gives every visitor the same result. Fix the problems in section 2.');
+ else if(plan.untested.length)blockers.push('Rules '+plan.untested.join(', ')+' cannot be tested on their own. Fix the problems in section 2.');
+ if(gaps.length)blockers.push('Some site names are missing. Enter the ones listed in section 3.');
+ return {draft,terms,plan,gaps,blockers,readyForSignOff:blockers.length===0};
+}
 export function buildWorksheet(value,termsValue=emptyTerms()){
- const draft=parseDraft(value),terms=parseTerms(termsValue),plan=planTestVisitors(draft),analysis=analyzeDraft(draft),review=reviewMapping(draft);
+ const {draft,terms,plan,gaps,blockers}=reviewWorksheet(value,termsValue),analysis=analyzeDraft(draft),review=reviewMapping(draft);
  const rules=new Map(conditionsOf(draft.tree).map(c=>[c.path,c]));
  const show=visitor=>plan.signals.map(signal=>{
   if(!Object.hasOwn(visitor,signal))return '(not sent)';
@@ -80,12 +96,6 @@ export function buildWorksheet(value,termsValue=emptyTerms()){
   return String(visitor[signal])+(text&&text!==String(visitor[signal])?' (send '+plain(text)+')':'');
  });
  const heads=plan.signals.map(signal=>signalNames[signal]+(terms.terms[signal]?' ('+plain(terms.terms[signal].parameter)+')':''));
- // Values used by the rule or by a test visitor that still have no site value.
- const gaps=plan.signals.filter(signal=>termSignals.includes(signal)).flatMap(signal=>{
-  if(!terms.terms[signal])return [signalNames[signal]+': parameter name'];
-  const needed=new Set([...conditionsOf(draft.tree).filter(c=>c.signal===signal).map(c=>c.value),...plan.visitors.map(v=>v.visitor[signal])]);
-  return [...needed].filter(v=>siteTerm(terms,signal,v)?.value==null).map(v=>signalNames[signal]+': site value for '+v);
- });
  const yours=c=>{
   if(!termSignals.includes(c.signal))return ['Built-in category','Built-in category'];
   const term=siteTerm(terms,c.signal,c.value);
@@ -100,7 +110,7 @@ export function buildWorksheet(value,termsValue=emptyTerms()){
   ...(analysis.findings.length?analysis.findings.map(f=>'- **'+(f.severity==='problem'?'Problem':'Warning')+'.** '+f.message):['No contradictions or redundant rules found.']),'',
   '## 3. Where each condition might go in Adobe Target','',
   ...table(['Rule','Condition','Candidate category','Candidate evaluator','Your parameter','Your value','Status'],review.conditions.map(c=>[c.path,describeCondition(rules.get(c.path)),c.category,c.candidateEvaluator??'Not identified',...yours(rules.get(c.path)),c.status==='documented-concept'?'Concept documented':'Needs a site contract'])),'',
-  'Your parameter names and values were typed in by hand. SignalHarrier has not checked them against your site or Adobe Target.','',
+  'Your parameter names and values were typed in by hand. SignalHarrier has not checked them against your site or Adobe Target. How Target compares similar values is unverified.','',
   'Confirm before building:','',
   ...gaps.map(gap=>'- [ ] Still to enter. '+gap+'.'),
   ...review.conditions.map(c=>'- [ ] Rule '+c.path+': '+c.note),
@@ -117,7 +127,7 @@ export function buildWorksheet(value,termsValue=emptyTerms()){
   ...table(['Not sent',...heads,'SignalHarrier','Seen in Target'],plan.missing.map(m=>[signalNames[m.missing],...show(m.visitor),'Unknown',''])),'');
  if(plan.neverUnknown.length)lines.push('Leaving out these signals never makes the SignalHarrier result unknown, so they have no row: '+plan.neverUnknown.map(signal=>signalNames[signal]).join(', ')+'.','');
  lines.push('## 5. Sign-off','');
- if(!plan.readyForSignOff)lines.push('**Do not sign off yet.** '+(plan.constant?'This audience gives every visitor the same result':'Rules '+plan.untested.join(', ')+' cannot be tested on their own')+'. Fix the problems in section 2 and download a new worksheet.','');
- else lines.push('- [ ] Every test visitor got its expected result.','- [ ] Results for missing signals are recorded and acceptable.','- [ ] No personal data, identifiers or production visitors were used.','');
+ if(blockers.length)lines.push('**Do not sign off yet.**','',...blockers.map(b=>'- '+b),'','Then download a new worksheet.','');
+ else lines.push('- [ ] Every test visitor got its expected result.','- [ ] Results for missing signals are recorded and acceptable.','- [ ] A person read every site name and value above and found no personal data. SignalHarrier catches obvious patterns only.','- [ ] No personal data, identifiers or production visitors were used.','');
  return lines.join('\n');
 }

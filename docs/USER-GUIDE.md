@@ -2,13 +2,13 @@
 
 SignalHarrier helps you plan an audience, find mistakes in its rules, and hand it to the person who builds it in Adobe Target. It runs in your browser, sends nothing anywhere, and has no connection to Adobe.
 
-**Before you start:** never enter personal data, customer names or real visitor details. Your site's parameter names and category values are fine.
+**Before you start:** never enter personal data, customer names or real visitor details. SignalHarrier catches obvious patterns only and cannot recognize a person's name. Your site's parameter names and category values are fine.
 
 ## Build an audience
 
 1. **Start.** Load an example, open a saved draft, or edit the rule on the page. "Undo load" brings your previous rules back and keeps your edits.
 2. **Set the rule.** Choose AND or OR for each group. Add conditions and groups as needed. The limits are 12 conditions, 6 groups and 3 levels.
-3. **Add your site's names (optional).** Enter the parameter names and values your site uses, so the worksheet is ready to build from.
+3. **Add your site's names.** Enter the parameter names and values your site uses. You can plan without them, but the worksheet cannot be signed off while a needed name is missing.
 4. **Select Validate & preview.** Fix anything under "Audience checks" before you go on.
 5. **Try a synthetic visitor** to see why someone would match or not.
 6. **Download the build worksheet** and give it to the person who builds the audience.
@@ -29,7 +29,7 @@ SignalHarrier helps you plan an audience, find mistakes in its rules, and hand i
 - It is a guide for a person, not a file that Adobe Target can import.
 - Its Adobe categories and evaluators are candidates from public documentation. Confirm each one in your own test environment.
 - Run every test visitor there and write down what you see. If a result differs from the worksheet, stop and check the rule it names.
-- If the worksheet says "Do not sign off yet", fix the rules it names and download a new one.
+- If the worksheet says "Do not sign off yet", fix the rules or add the site names it lists, then download a new one.
 - For missing signals, record what Target does. The Adobe pages reviewed do not say.
 
 ## What it cannot do yet
