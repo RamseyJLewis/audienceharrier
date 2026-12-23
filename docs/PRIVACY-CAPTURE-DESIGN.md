@@ -41,5 +41,7 @@ A future extension would sit between the browser and this policy. The policy can
 2. Calls `discard` as soon as consent is revoked, the tab navigates or closes, or the person cancels.
 3. Supplies a monotonic clock that the page cannot influence, and treats any refusal as final.
 4. Copies values in an isolated world before passing them in.
+5. Watches for consent withdrawal, navigation and session expiry between calls, not only when a call is made.
+6. Demonstrates its own isolation from page code with negative tests before any capture is allowed.
 
 A missing or refused value is absent from the result, so the rule engine treats it as unknown.

@@ -73,3 +73,8 @@ Advisory v2 flags same-parameter AND across group branches (default Adobe catego
 - [x] Identifier-like parameters, addresses, links and long numbers are refused. Values that Target might treat as equal cannot stand for different things.
 - [x] Site names are saved in their own file. The neutral draft format is unchanged and never contains them.
 - [ ] The categories are still fixed. Signals or values outside the catalog need a new draft version.
+
+## Sprint 14 — user guide
+- [x] A user guide explains results, the worksheet and the limits, with five review tasks for testers. A test keeps its limits and signal list in step with the code.
+- [x] The proposed adapter contract adds the review's conditions: watch between calls, and prove isolation before any capture.
+- [ ] No tester has used the guide yet.
