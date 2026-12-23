@@ -47,3 +47,6 @@ details pre{margin-top:10px}
 
 /* Product tagline. */
 .tagline{margin-top:14px;color:var(--ice);font-size:1.2rem;font-weight:500;letter-spacing:-.01em}.tagline+.lead{margin-top:6px}
+
+/* Ask before a load discards unsaved work. */
+dialog{background:var(--deep);color:var(--ice);border:1px solid var(--line-2);border-top:2px solid var(--signal);border-radius:5px;padding:24px;max-width:min(480px,calc(100vw - 32px))}dialog::backdrop{background:rgb(16 24 32/.8)}dialog h2,dialog p{margin-bottom:14px;overflow-wrap:anywhere}

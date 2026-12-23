@@ -94,6 +94,7 @@ try {
 
   const saved = await download('#export', 'signalharrier-draft.json');
   assert.equal(JSON.parse(saved).vendorCompatibility, 'unverified');
+  await click('#confirmDraft'); assert.equal(await run('return document.querySelector("#confirmDraft").hidden'), true);
   assert.match(await download('#worksheet', 'signalharrier-worksheet.md'), /not an Adobe import file/);
 
   // An example with a contradiction, then the saved draft reopened from disk.

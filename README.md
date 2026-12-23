@@ -75,7 +75,7 @@ Each condition gets candidate Target categories and open questions from [public 
 You can type in your site's own parameter names and category values. They appear in the worksheet only, which cannot be signed off while a needed name is missing. SignalHarrier checks their format and obvious personal-data patterns, and never compares them with a site or Adobe Target. Do not enter personal data.
 
 ### Reopening and undoing
-Files are read on the device and are not uploaded. "Undo load" switches between the previous and loaded rules, or site names, and keeps edits to both until the next load. Loading several examples in a row keeps your own unsaved rules, and most browsers ask before you close the page with unsaved work.
+Files are read on the device and are not uploaded. Undo switches between the previous and loaded version and keeps edits to both. Rules and site names have separate undo steps. The page asks before a load would discard unsaved work, and most browsers ask before you close the page with it. A download counts as saved only after you confirm that you have the file, because the page cannot tell whether it arrived.
 
 ### Test scenarios
 [fixtures/signal-scenarios.json](fixtures/signal-scenarios.json) holds hand-written audiences, visitors and expected results that the tests use.

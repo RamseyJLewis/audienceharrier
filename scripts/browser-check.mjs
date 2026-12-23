@@ -28,20 +28,21 @@ await runBrowserChecks(async b=>{
  await b.click('#preview');assert.equal(await b.disabled('#export'),false);
  const draft=JSON.parse(await b.download('#export','signalharrier-draft.json'));
  assert.equal(draft.schema,'harrier-audience-draft/2');assert.equal(draft.vendorCompatibility,'unverified');assert.equal(draft.tree.children[1].logic,'OR');assert.equal(draft.tree.children[1].children[0].value,2);assert.equal(await b.count('#output img'),0);assert.match(await b.read('#mapping'),/Custom parameter/);assert.match(await b.read('#trace'),/2\.1 · Synthetic cart items/);await b.click('#traceSummary');assert.equal(await b.evaluate('return document.querySelector("#traceSummary").parentElement.open'),true);await b.screenshot('audience-desktop');await b.evaluate('document.querySelector("#traceSummary").scrollIntoView({block:"center"})');await b.screenshot('audience-detail');
- assert.equal(await warns(),false);
+ // A download may fail unseen, so it stays unsaved until the user confirms the file.
+ assert.equal(await warns(),true);await b.click('#confirmDraft');assert.equal(await warns(),false);assert.equal(await b.hidden('#confirmDraft'),true);assert.equal(await b.active(),'export');
  const guide=await b.download('#worksheet','signalharrier-worksheet.md');
  assert.match(guide,/^# Audience worksheet: Synthetic \\<img src=x\\>\n/);assert.match(guide,/not an Adobe import file/);assert.match(guide,/\| Synthetic cart items \(0–5\) \|/);assert.match(await b.read('#testVisitors'),/cannot be signed off yet.*site names are missing/);
  // Site names reach the worksheet, never the neutral draft, and mistakes are explained.
  await b.set('#term-cartItems','customer.email');await b.click('#preview');assert.equal(await b.disabled('#export'),true);assert.match(await b.read('#termsStatus'),/identifier or personal data/);
  await b.set('#term-cartItems','cartCount');await b.click('#preview');assert.match(await b.read('#testVisitors'),/test visitors cover every condition/);assert.deepEqual(JSON.parse(await b.read('#output')),draft);
  assert.match(await b.download('#worksheet','signalharrier-worksheet.md'),/\| cartCount \| 2 \|/);
- assert.equal(await warns(),true);const names=await b.download('#saveTerms','signalharrier-site-names.json');assert.equal(await warns(),false);
+ assert.equal(await warns(),true);const names=await b.download('#saveTerms','signalharrier-site-names.json');assert.equal(await warns(),true);await b.click('#confirmTerms');assert.equal(await warns(),false);
  await b.set('#term-cartItems','');await b.chooseFile('#openDraft','names.json',names);await b.waitFor('#loadStatus',/Site names opened/);
  assert.equal(await b.evaluate('return document.querySelector("#term-cartItems").value'),'cartCount');assert.equal(await b.evaluate('return [...document.querySelectorAll("#rules [data-kind]")].length'),4);
  // Typed site names are kept when a file replaces them.
  const typed=()=>b.evaluate('return document.querySelector("#term-cartItems").value');
- await b.set('#term-cartItems','editedName');await b.click('#undo');assert.equal(await typed(),'');assert.equal(await b.read('#undo'),'Return to loaded site names');
- await b.click('#undo');assert.equal(await typed(),'editedName');assert.equal(await b.count('#rules [data-kind]'),4);await b.click('#preview');
+ await b.set('#term-cartItems','editedName');await b.click('#undoTerms');assert.equal(await typed(),'');assert.equal(await b.read('#undoTerms'),'Return to loaded site names');assert.equal(await b.hidden('#undo'),true);
+ await b.click('#undoTerms');assert.equal(await typed(),'editedName');assert.equal(await b.count('#rules [data-kind]'),4);await b.click('#preview');
  // The exported file reopens as the same draft; other files change nothing.
  const saved=JSON.stringify(draft);
  await b.evaluate('document.querySelector("#example").value="nested-precedence"');await b.click('#loadExample');
@@ -55,11 +56,31 @@ await runBrowserChecks(async b=>{
  assert.equal(await b.read('#undo'),'Return to loaded rules');assert.equal(await b.active(),'undo');
  // The hidden version still holds an unsaved edit.
  assert.equal(await warns(),true);
- await b.click('#undo');assert.equal(await b.evaluate('return document.querySelector("#name").value'),'Edited after loading');assert.equal(await b.count('[data-kind="condition"]'),2);assert.equal(await b.read('#undo'),'Undo load');
+ await b.click('#undo');assert.equal(await b.evaluate('return document.querySelector("#name").value'),'Edited after loading');assert.equal(await b.count('[data-kind="condition"]'),2);assert.equal(await b.read('#undo'),'Undo loading rules');
  // Browsing examples keeps unsaved rules one click away.
  await b.click('#loadExample');await b.click('#loadExample');assert.equal(await warns(),true);
  await b.click('#undo');assert.equal(await b.evaluate('return document.querySelector("#name").value'),'Edited after loading');
- await b.chooseFile('#openDraft','saved.json',saved);await b.waitFor('#loadStatus',/Draft opened/);await b.click('#preview');
+ const name=()=>b.evaluate('return document.querySelector("#name").value'),asked=()=>b.evaluate('return document.querySelector("#discard").open');
+ // Review of PR 14: edit A, load B, edit B, load C. A must survive unless the user agrees.
+ await b.click('#undo');await b.set('#name','Edited example');await b.click('#loadExample');
+ assert.equal(await asked(),true);assert.match(await b.read('#discardText'),/“Edited after loading”.*for good/);assert.equal(await b.active(),'discardKeep');await b.accessible('discard question');await b.screenshot('audience-discard');
+ await b.keyboard('\uE00C');assert.equal(await asked(),false);await b.waitFor('#loadStatus',/Nothing was loaded/);assert.equal(await name(),'Edited example');
+ await b.click('#undo');assert.equal(await name(),'Edited after loading');await b.click('#undo');assert.equal(await name(),'Edited example');
+ // Opening a file asks too.
+ const opens=(file,text)=>b.chooseFile('#openDraft',file,text),asks=()=>b.waitFor('#discard[open] #discardText',/for good/);
+ await opens('saved.json',saved);await asks();await b.click('#discardKeep');await b.waitFor('#loadStatus',/Nothing was loaded/);assert.equal(await name(),'Edited example');
+ // Site names have their own history, so opening them keeps both versions of the rules.
+ await b.set('#term-cartItems','typedName');
+ const openNames=async()=>{await opens('names.json',names);await asks();assert.match(await b.read('#discardText'),/site names you entered/);};
+ await b.click('#undoTerms');const older=await typed();await b.click('#undoTerms');assert.equal(await typed(),'typedName');assert.equal(older,'');
+ await opens('names.json',names);await b.waitFor('#loadStatus',/Site names opened/);assert.equal(await asked(),false);assert.equal(await typed(),'cartCount');assert.equal(await name(),'Edited example');
+ await b.click('#undo');assert.equal(await name(),'Edited after loading');await b.click('#undo');
+ await b.set('#term-cartItems','secondName');await openNames();
+ await b.click('#discardKeep');assert.equal(await typed(),'secondName');await b.click('#undoTerms');assert.equal(await typed(),'typedName');await b.click('#undoTerms');
+ await openNames();await b.click('#discardGo');await b.waitFor('#loadStatus',/Site names opened/);assert.equal(await typed(),'cartCount');assert.equal(await name(),'Edited example');
+ // Agreeing discards only the older version; the current one becomes the undo step.
+ await opens('saved.json',saved);await asks();await b.click('#discardGo');await b.waitFor('#loadStatus',/Draft opened/);
+ await b.click('#undo');assert.equal(await name(),'Edited example');await b.click('#undo');await b.click('#preview');
  // Every panel open, with nested rules and results, at each width.
  const sections=open=>b.evaluate('document.querySelectorAll("details").forEach(d=>{d.open=arguments[0];})',open);
  await sections(true);await b.accessible('results, desktop');
@@ -77,5 +98,5 @@ await runBrowserChecks(async b=>{
  assert.match(await b.read('#outline'),/Visitor type is new/);assert.match(await b.read('#eligibility'),/Does not match because these fail/);
  await b.layout(390);await b.accessible('contradiction, mobile');await b.evaluate('document.querySelector("#outline").scrollIntoView()');await b.screenshot('audience-contradiction-mobile');
  await b.set('#name','');await b.click('#preview');assert.equal(await b.evaluate('return document.activeElement.id+document.querySelector("#name").getAttribute("aria-invalid")'),'nametrue');assert.equal(await b.disabled('#export'),true);assert.match(await b.read('#status'),/audience name/);await b.accessible('name error, mobile');
- console.log('Audience: keyboard validation, nested typed rule, unknown eligibility, invalidation, local download, build worksheet, reopening drafts, examples, undo, synthetic visitor, contradiction checks, focus recovery, warning before unsaved work is lost, mobile layout and automated accessibility checks.');
+ console.log('Audience: keyboard validation, nested typed rule, unknown eligibility, invalidation, local download, build worksheet, reopening drafts, examples, undo, synthetic visitor, contradiction checks, focus recovery, questions before unsaved work is lost, mobile layout and automated accessibility checks.');
 });

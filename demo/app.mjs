@@ -4,11 +4,12 @@ import {capabilities,statusLabels} from './capabilities.mjs';
 import {MAX_DRAFT_BYTES,examples,readSavedFile} from './drafts.mjs';
 import {buildWorksheet,reviewWorksheet} from './worksheet.mjs';
 import {TERMS_SCHEMA,VALUE_LENGTH,parseTerms,termSignals} from './site-terms.mjs';
+import {createWorkHistory} from './work-history.mjs';
 import {PARAMETER_LENGTH} from './parameter-names.mjs';
 import {catalog,signalNames,operatorNames,createDraft,explainDraft,fixtures,LIMITS} from './core.mjs';
 const $=id=>document.getElementById(id);
 let draft=null,next=0;
-const invalidate=()=>{relabel();draft=null;$('export').disabled=true;$('worksheet').disabled=true;$('termsStatus').textContent='';$('testVisitors').textContent='';$('output').textContent='Validate after editing.';$('status').textContent='';$('eligibility').textContent='';$('trace').textContent='';$('mapping').textContent='';$('outline').replaceChildren();$('checks').replaceChildren();$('coverage').textContent='';tryVisitor();$('name').removeAttribute('aria-invalid');};
+const invalidate=()=>{relabel();draft=null;$('export').disabled=true;$('worksheet').disabled=true;$('termsStatus').textContent='';$('testVisitors').textContent='';$('output').textContent='Validate after editing.';$('status').textContent='';$('eligibility').textContent='';$('trace').textContent='';$('mapping').textContent='';$('outline').replaceChildren();$('checks').replaceChildren();$('coverage').textContent='';tryVisitor();$('name').removeAttribute('aria-invalid');offerConfirmation();};
 // Number visible rules by the same paths that explanations and checks use.
 function relabel(){
  const root=$('rules').firstElementChild;if(!root)return;
@@ -83,34 +84,49 @@ function showTerms({terms:saved}){
  $('termsPanel').open=true;invalidate();
 }
 const typedTerms=()=>({terms:Object.fromEntries(termInputs.map(({signal,parameter,values})=>[signal,{parameter:parameter.value,values:Object.fromEntries(values.map(([value,i])=>[value,i.value]))}]))});
-$('saveTerms').addEventListener('click',()=>{try{download(JSON.stringify(readTerms(),null,2),'application/json','signalharrier-site-names.json');markSaved('site names',typedTerms());$('termsStatus').textContent='Site names file prepared.';}catch(e){$('termsStatus').textContent=e.message;}});
+$('saveTerms').addEventListener('click',()=>{try{download(JSON.stringify(readTerms(),null,2),'application/json','signalharrier-site-names.json');work.prepare('site names',typedTerms());offerConfirmation();$('termsStatus').textContent='Site names file prepared. Check your downloads, then confirm that you have it. Until then it counts as unsaved.';}catch(e){$('termsStatus').textContent=e.message;}});
 // Loading replaces the current rules or site names, so the other version stays one
-// click away. Switching swaps the two, including any edits, so nothing is discarded.
-let previous=null,showingLoaded=false,fileRequest=0;
+// click away. Switching swaps the two, including any edits.
+let fileRequest=0;
 const snapshot=()=>({name:$('name').value,tree:$('rules').firstElementChild.readNode()});
-// Work that exists only on this page: anything typed that is not a starting point,
-// an opened file or an exported file. The version kept by “Undo load” counts too.
-const savedStates=new Set(),stateKey=(what,state)=>what+JSON.stringify(state);
-const markSaved=(what,state)=>savedStates.add(stateKey(what,state));
-function hasUnsavedWork(){
- const states=[['rules',snapshot()],['site names',typedTerms()],...(previous?[[previous.what,previous.state]]:[])];
- return states.some(([what,state])=>!savedStates.has(stateKey(what,state)));
+const work=createWorkHistory(),current={rules:snapshot,'site names':typedTerms};
+addEventListener('beforeunload',e=>{if(work.hasUnsaved({rules:snapshot(),'site names':typedTerms()}))e.preventDefault();});
+const controls={rules:{undo:$('undo'),confirm:$('confirmDraft'),next:()=>$('export')},'site names':{undo:$('undoTerms'),confirm:$('confirmTerms'),next:()=>$('saveTerms')}};
+function loaded(message){
+ for(const [kind,{undo}] of Object.entries(controls)){const slot=work.slot(kind);undo.hidden=!slot;undo.textContent=slot?.showingLoaded===false?'Return to loaded '+kind:'Undo loading '+kind;}
+ $('loadStatus').textContent=message;
 }
-addEventListener('beforeunload',e=>{if(hasUnsavedWork())e.preventDefault();});
-// Browsing several examples in a row must not push out the user's own unsaved rules:
-// an untouched example can be loaded again, so the unsaved version is the one to keep.
-const keep=(what,state)=>{
- const unsavedStays=previous?.what===what&&!savedStates.has(stateKey(what,previous.state))&&savedStates.has(stateKey(what,state));
- if(!unsavedStays)previous={what,state};
- showingLoaded=true;
-};
-function loaded(message){$('undo').hidden=!previous;$('undo').textContent=showingLoaded?'Undo load':'Return to loaded '+previous.what;$('loadStatus').textContent=message;}
+// Offered only while the file last prepared still matches what is on the page.
+function offerConfirmation(){if(!$('rules').firstElementChild)return;for(const [kind,{confirm}] of Object.entries(controls))confirm.hidden=!work.awaitsConfirmation(kind,current[kind]());}
+for(const [kind,{undo,confirm,next}] of Object.entries(controls)){
+ confirm.addEventListener('click',()=>{work.confirm(kind);offerConfirmation();const to=next();(to.disabled?$('preview'):to).focus();});
+ undo.addEventListener('click',()=>{
+  fileRequest++;const state=work.swap(kind,current[kind]());
+  const message=work.slot(kind).showingLoaded?'Loaded '+kind+' restored, with your edits.':'Previous '+kind+' restored. The loaded '+kind+' and your edits to them are kept.';
+  if(kind==='rules')load(state,message);else{showTerms(state);loaded(message);}
+  undo.focus();
+ });
+}
+// Every load goes through here. If it would lose unsaved work for good, ask first.
+let agreed=null;
+function replace(kind,apply){
+ const go=()=>{work.keep(kind,current[kind]());apply();work.markSaved(kind,current[kind]());};
+ const lost=work.lostByLoading(kind,current[kind]());
+ if(!lost){go();return;}
+ agreed=go;
+ $('discardText').textContent=(kind==='rules'?'Your earlier rules “'+lost.name+'”':'The site names you entered earlier')+' have not been saved to a file you confirmed. Loading now discards them for good.';
+ $('discardHelp').textContent='To save them, keep your work, choose “'+controls[kind].undo.textContent+'” and '+(kind==='rules'?'export the draft.':'select Save site names.');
+ $('discard').returnValue='';$('discard').showModal();
+}
+$('discardKeep').addEventListener('click',()=>$('discard').close(''));
+$('discardGo').addEventListener('click',()=>$('discard').close('discard'));
+$('discard').addEventListener('close',()=>{const go=agreed;agreed=null;if($('discard').returnValue==='discard')go();else $('loadStatus').textContent='Nothing was loaded. Your work is unchanged.';});
 function load({name,tree},message){
  $('rules').replaceChildren();$('name').value=name;group($('rules'),1,tree);
  loaded(message);
 }
 for(const {id,name} of examples){const o=document.createElement('option');o.value=id;o.textContent=name;$('example').append(o);}
-$('loadExample').addEventListener('click',()=>{fileRequest++;const chosen=examples.find(e=>e.id===$('example').value);keep('rules',snapshot());load(chosen,'Example loaded. Validate it to see the results.');markSaved('rules',snapshot());});
+$('loadExample').addEventListener('click',()=>{fileRequest++;const chosen=examples.find(e=>e.id===$('example').value);replace('rules',()=>load(chosen,'Example loaded. Validate it to see the results.'));});
 $('openDraft').addEventListener('change',async()=>{
  const input=$('openDraft'),file=input.files[0];if(!file)return;
  const request=++fileRequest;
@@ -120,16 +136,10 @@ $('openDraft').addEventListener('change',async()=>{
   // A newer choice wins if two files are opened in quick succession.
   if(request!==fileRequest)return;
   const opened=readSavedFile(bytes);
-  if(opened.kind==='terms'){keep('site names',typedTerms());showTerms(opened.value);markSaved('site names',typedTerms());loaded('Site names opened. Your rules are unchanged.');return;}
-  keep('rules',snapshot());load(opened.value,'Draft opened. Validate it to see the results.');markSaved('rules',snapshot());
+  if(opened.kind==='terms'){replace('site names',()=>{showTerms(opened.value);loaded('Site names opened. Your rules are unchanged.');});return;}
+  replace('rules',()=>load(opened.value,'Draft opened. Validate it to see the results.'));
  }catch(e){if(request===fileRequest)$('loadStatus').textContent='File not opened. '+e.message+' Your current rules are unchanged.';}
  finally{if(request===fileRequest)input.value='';}
-});
-$('undo').addEventListener('click',()=>{
- fileRequest++;showingLoaded=!showingLoaded;
- const {what,state}=previous,message=showingLoaded?'Loaded '+what+' restored, with your edits.':'Previous '+what+' restored. The loaded '+what+' and your edits to them are kept.';
- if(what==='rules'){previous={what,state:snapshot()};load(state,message);}else{previous={what,state:typedTerms()};showTerms(state);loaded(message);}
- $('undo').focus();
 });
 $('capabilities').replaceChildren(...capabilities.map(({name,status,detail})=>{
  const li=document.createElement('li'),title=document.createElement('strong'),tag=document.createElement('span'),text=document.createElement('p');
@@ -171,7 +181,7 @@ $('preview').addEventListener('click',()=>{
  const review=reviewMapping(draft);$('mapping').textContent=review.conditions.map(c=>c.path+' · '+c.signal+' → '+c.category+(c.candidateEvaluator?' · candidate evaluator “'+c.candidateEvaluator+'”':'')+' ('+c.status+')\n'+c.note).join('\n\n')+'\n\n'+review.grouping+(review.groupRisks.length?'\n\n'+review.groupRisks.map(r=>r.path+' · '+r.signal+' — '+r.note).join('\n\n'):'');
  }catch(e){invalidate();if(/audience name/.test(e.message)){$('name').setAttribute('aria-invalid','true');$('name').focus();}$('status').textContent=e.message;}});
 function download(text,type,filename){const url=URL.createObjectURL(new Blob([text],{type}));const a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
-$('export').addEventListener('click',()=>{if(!draft)return;download(JSON.stringify(draft,null,2),'application/json','signalharrier-draft.json');markSaved('rules',snapshot());$('status').textContent='Draft JSON export prepared.';});
+$('export').addEventListener('click',()=>{if(!draft)return;download(JSON.stringify(draft,null,2),'application/json','signalharrier-draft.json');work.prepare('rules',snapshot());offerConfirmation();$('status').textContent='Draft JSON export prepared. Check your downloads, then confirm that you have it. Until then it counts as unsaved.';});
 $('worksheet').addEventListener('click',()=>{if(!draft)return;download(buildWorksheet(draft,terms),'text/markdown','signalharrier-worksheet.md');$('status').textContent='Worksheet prepared. It is a manual guide, not an Adobe import file.';});
 group($('rules'),1);
-markSaved('rules',snapshot());markSaved('site names',typedTerms());
+for(const kind of Object.keys(current))work.markSaved(kind,current[kind]());

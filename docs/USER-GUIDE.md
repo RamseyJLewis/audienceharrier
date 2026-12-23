@@ -6,13 +6,13 @@ SignalHarrier helps you plan an audience, find mistakes in its rules, and hand i
 
 ## Build an audience
 
-1. **Start.** Load an example, open a saved draft, or edit the rule on the page. "Undo load" brings your previous rules back and keeps your edits.
+1. **Start.** Load an example, open a saved draft, or edit the rule on the page. "Undo loading rules" brings your previous rules back and keeps your edits. The page asks before a load would discard unsaved work.
 2. **Set the rule.** Choose AND or OR for each group. Add conditions and groups as needed. The limits are 12 conditions, 6 groups and 3 levels.
 3. **Add your site's names.** Enter the parameter names and values your site uses. You can plan without them, but the worksheet cannot be signed off while a needed name is missing.
 4. **Select Validate & preview.** Fix anything under "Audience checks" before you go on.
 5. **Try a synthetic visitor** to see why someone would match or not.
 6. **Download the build worksheet** and give it to the person who builds the audience.
-7. **Export the draft** if you want to open it again later. Nothing is saved in the browser. Most browsers ask before you close or reload the page with unsaved rules or site names, but phones may not.
+7. **Export the draft** if you want to open it again later. Nothing is saved in the browser. Check that the file is in your downloads, then select "I have the draft file". Most browsers ask before you close or reload the page with unsaved rules or site names, but phones may not.
 
 ## Read the results
 
