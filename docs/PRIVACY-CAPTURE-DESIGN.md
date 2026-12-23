@@ -28,8 +28,18 @@ This is a proposed design, not permission to implement live capture.
 | Personal data in an allowed parameter | Only exact contract values become catalog values. Anything else is omitted with a fixed code and never echoed. Names that suggest identifiers are refused. | The name check is a word list and can miss a renamed identifier. A person must approve each contract. |
 | Page code running during a read | Getters, inherited fields and unusual objects are refused without running getters. | A page Proxy can still run its own traps, so values must be copied in an isolated world first. |
 | Capture without the person's intent | Exact origin, top-level page, user gesture and consent are all required. A second confirmation is needed after the preview. | The policy trusts these flags. The extension must take them from browser events, never from the page. |
-| Wrong page after navigation | Each step rechecks the document. A change ends the session. | Same-document route changes need a new `documentId`. |
+| Page or consent changes mid-session | Capture and release each need fresh page facts: exact origin, document, top-level status and consent. Any change ends the session. | See the adapter contract below. Same-document route changes need a new `documentId`. |
 | Stale approval | Contracts last at most 30 days. Sessions last 60 seconds and are single use. | Contract signing and revocation are not designed. |
+| Clock rollback or failure | Both clocks must be finite and never run backwards between steps. Wall time must stay within the contract. Anything else ends the session. | A small backward time correction also ends a session. That is intended. |
 | Data leaving the device | The module has no network, storage or logging. | Extension CSP, permissions and update review. |
+
+### Trusted adapter contract
+
+A future extension would sit between the browser and this policy. The policy cannot check that the adapter is honest, so a review must confirm that it:
+
+1. Reads origin, document, top-level status and consent from browser APIs again **immediately before each** `capture` and `release` call. It never reuses earlier values or takes them from the page.
+2. Calls `discard` as soon as consent is revoked, the tab navigates or closes, or the person cancels.
+3. Supplies a monotonic clock that the page cannot influence, and treats any refusal as final.
+4. Copies values in an isolated world before passing them in.
 
 A missing or refused value is absent from the result, so the rule engine treats it as unknown.

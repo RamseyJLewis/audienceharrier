@@ -41,30 +41,52 @@ export function parseContract(value,now){
   const numeric=catalog[name].type==='integer',rule=record(signals[name],numeric?['parameter']:['parameter','values']);
   rules.set(name,{parameter:parameterName(rule.parameter,used),values:numeric?null:valueMap(name,rule.values)});
  }
- return Object.freeze({origin:c.origin,expiresAt:c.expiresAt,rules});
+ return Object.freeze({origin:c.origin,approvedAt:c.approvedAt,expiresAt:c.expiresAt,rules});
 }
 
 const refuse=code=>Object.freeze({ok:false,code});
+const PAGE_FACTS=Object.freeze(['origin','documentId','topLevel','consent']);
+// Page facts that must hold at every step. A trusted adapter reads them from the
+// browser again each time; it must never reuse the values it passed at the start.
+function contextProblem(value,contract,documentId){
+ let now;try{now=record(value,PAGE_FACTS);}catch{return 'context-invalid';}
+ if(now.origin!==contract.origin)return 'origin-mismatch';
+ if(now.documentId!==documentId)return 'page-changed';
+ if(now.topLevel!==true)return 'not-top-level';
+ if(now.consent!=='granted')return 'consent-withdrawn';
+ return null;
+}
+// Clocks must be readable, finite and never run backwards. Any doubt ends the session.
+function readClock(clock,last){
+ let wall,monotonic;
+ try{wall=clock.wall();monotonic=clock.monotonic();}catch{return null;}
+ if(!Number.isSafeInteger(wall)||typeof monotonic!=='number'||!(Math.abs(monotonic)<=Number.MAX_SAFE_INTEGER))return null;
+ if(last&&(wall<last.wall||monotonic<last.monotonic))return null;
+ return {wall,monotonic};
+}
 // One user action, one page, one capture. Results carry codes and catalog values
 // only; a value from the page is never echoed, not even in an error.
 export function openCapture(contractInput,requestInput,clock){
- let contract,request;
- try{contract=parseContract(contractInput,clock.wall());}catch{return refuse('contract-invalid');}
+ let contract,request,last=readClock(clock,null);
+ if(!last)return refuse('clock-invalid');
+ try{contract=parseContract(contractInput,last.wall);}catch{return refuse('contract-invalid');}
  try{request=record(requestInput,['origin','documentId','topLevel','userGesture','consent']);}catch{return refuse('request-invalid');}
  if(typeof request.documentId!=='string'||!request.documentId)return refuse('request-invalid');
  if(request.origin!==contract.origin)return refuse('origin-mismatch');
  if(request.topLevel!==true)return refuse('not-top-level');
  if(request.userGesture!==true)return refuse('no-user-gesture');
  if(request.consent!=='granted')return refuse('no-consent');
- const {documentId}=request,deadline=clock.monotonic()+LIMITS.sessionMs;
+ const {documentId}=request,deadline=last.monotonic+LIMITS.sessionMs;
  let state='open',held=null;
  const end=code=>{state='closed';held=null;return refuse(code);};
- // Every step rechecks that the page, the time limit and the contract still hold.
+ // Every step rechecks the page, consent, the time limit and the contract.
  const guard=(expected,current)=>{
   if(state!==expected)return state==='closed'?refuse('session-closed'):end('out-of-order');
-  if(current!==documentId)return end('page-changed');
-  if(!(clock.monotonic()<deadline))return end('session-expired');
-  if(!(clock.wall()<contract.expiresAt))return end('contract-expired');
+  const problem=contextProblem(current,contract,documentId);if(problem)return end(problem);
+  const time=readClock(clock,last);if(!time)return end('clock-invalid');
+  last=time;
+  if(time.monotonic>=deadline)return end('session-expired');
+  if(time.wall<contract.approvedAt||time.wall>=contract.expiresAt)return end('contract-expired');
   return null;
  };
  return Object.freeze({ok:true,
