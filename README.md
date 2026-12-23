@@ -27,3 +27,6 @@ The synthetic preview includes expandable rule-by-rule reasoning for each of the
 
 ### Audience checks
 After validation, the preview describes the rule in plain language and tests it against every synthetic value combination. It reports rules that can never match, match everything, or have no effect. The combination count is not an audience size, reach or traffic estimate.
+
+### Synthetic scenarios
+[fixtures/signal-scenarios.json](fixtures/signal-scenarios.json) holds hand-written audiences, signal snapshots and expected results. In the preview, “Try a synthetic visitor” evaluates a visitor assembled from catalog values. Nothing is read from a page.

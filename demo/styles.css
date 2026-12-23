@@ -27,3 +27,4 @@ details pre{margin-top:10px}
 .checks .problem,.checks .warning{border-left:3px solid var(--signal);padding:6px 10px;margin-bottom:6px;color:var(--ice)}
 .checks .problem{border-left-color:var(--danger)}
 [aria-invalid=true]{border-color:var(--danger)}
+.visitor{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}.visitor>div{min-width:0}

@@ -3,7 +3,7 @@ import {analyzeDraft,describeDraft,summarizeOutcome} from './audience-analysis.m
 import {catalog,signalNames,operatorNames,createDraft,explainDraft,fixtures,LIMITS} from './core.mjs';
 const $=id=>document.getElementById(id);
 let draft=null,next=0;
-const invalidate=()=>{relabel();draft=null;$('export').disabled=true;$('output').textContent='Validate after editing.';$('status').textContent='';$('eligibility').textContent='';$('trace').textContent='';$('mapping').textContent='';$('outline').replaceChildren();$('checks').replaceChildren();$('coverage').textContent='';$('name').removeAttribute('aria-invalid');};
+const invalidate=()=>{relabel();draft=null;$('export').disabled=true;$('output').textContent='Validate after editing.';$('status').textContent='';$('eligibility').textContent='';$('trace').textContent='';$('mapping').textContent='';$('outline').replaceChildren();$('checks').replaceChildren();$('coverage').textContent='';tryVisitor();$('name').removeAttribute('aria-invalid');};
 // Number visible rules by the same paths that explanations and checks use.
 function relabel(){
  const root=$('rules').firstElementChild;if(!root)return;
@@ -50,12 +50,25 @@ function group(container,depth){
  container.append(el);condition(children);invalidate();
 }
 $('name').addEventListener('input',invalidate);
+// A made-up visitor assembled from catalog values. “Missing” leaves the signal out.
+const visitorInputs=Object.entries(catalog).map(([signal,{type,values}])=>{
+ const {box,s}=field(signalNames[signal],'visitor-'+signal,[['','Missing'],...values.map(value=>[value,String(value)])]);
+ s.addEventListener('change',tryVisitor);$('visitor').append(box);
+ return {signal,read:()=>s.value===''?undefined:type==='integer'?Number(s.value):s.value};
+});
+function tryVisitor(){
+ if(!draft){$('visitorResult').textContent='Validate the audience first, then choose values here.';return;}
+ const visitor=Object.fromEntries(visitorInputs.map(({signal,read})=>[signal,read()]).filter(([,value])=>value!==undefined));
+ const {outcome,tree}=explainDraft(draft,visitor);
+ $('visitorResult').textContent={match:'Match. ','no-match':'No match. ',unknown:'Unknown. '}[outcome]+summarizeOutcome(tree);
+}
 $('preview').addEventListener('click',()=>{try{
  draft=createDraft($('name').value,$('rules').firstElementChild.readNode());
  $('output').textContent=JSON.stringify(draft,null,2);$('status').textContent='Validated neutral audience draft; no Adobe compatibility claim.';$('export').disabled=false;
  const evaluations=Object.entries(fixtures).map(([name,v])=>[name,explainDraft(draft,v)]);
  $('eligibility').textContent=evaluations.map(([name,result])=>name+': '+result.outcome+'\n  '+summarizeOutcome(result.tree)).join('\n');
  items($('outline'),describeDraft(draft).map(({path,depth,text})=>({text:(path==='root'?'':path+' · ')+text,depth})));
+ tryVisitor();
  const analysis=analyzeDraft(draft);
  items($('checks'),analysis.findings.length?analysis.findings.map(f=>({text:(f.severity==='problem'?'Problem: ':'Warning: ')+f.message,className:f.severity})):[{text:'No contradictions or redundant rules found.'}]);
  $('coverage').textContent='Matches '+analysis.coverage.matched+' of '+analysis.coverage.total+' synthetic value combinations. This is not an audience size or traffic estimate.';

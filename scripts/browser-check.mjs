@@ -12,8 +12,11 @@ await runBrowserChecks(async b=>{
  await b.focus('#preview');await b.keyboard('\uE007');
  assert.match(await b.read('#eligibility'),/returningDesktop: match/);assert.match(await b.read('#eligibility'),/incomplete: unknown/);assert.match(await b.read('#trace'),/Visitor type equals returning — unknown \(observed: absent\)/);
  assert.equal(await b.disabled('#export'),false);
+ assert.match(await b.read('#visitorResult'),/^Unknown\. Cannot decide/);
+ await b.set('#visitor-visitorType','returning');assert.match(await b.read('#visitorResult'),/^Match\. .*was returning/);
+ await b.set('#visitor-visitorType','new');assert.match(await b.read('#visitorResult'),/^No match\. .*was new/);assert.equal(await b.disabled('#export'),false);
  const addGroup=await b.evaluate('const e=Array.from(document.querySelectorAll("#rules button")).find(x=>x.textContent==="Add group");e.click();return true;');assert.ok(addGroup);
- assert.equal(await b.disabled('#export'),true);assert.equal(await b.read('#trace'),'');assert.equal(await b.count('[data-kind="group"]'),2);
+ assert.equal(await b.disabled('#export'),true);assert.equal(await b.read('#trace'),'');assert.match(await b.read('#visitorResult'),/Validate the audience first/);assert.equal(await b.count('[data-kind="group"]'),2);
  assert.deepEqual(await b.evaluate('return [...document.querySelectorAll("#rules legend, #rules .rule")].map(e=>e.getAttribute("aria-label")??e.textContent)'),['Root group','Condition 1','Group 2','Condition 2.1']);
  await b.set('#logic-3','OR');await b.set('#signal-4','cartItems');await b.set('#operator-4','at_least');await b.set('#value-4',2);
  await b.click('#preview');assert.equal(await b.disabled('#export'),false);
@@ -31,5 +34,5 @@ await runBrowserChecks(async b=>{
  assert.match(await b.read('#outline'),/Visitor type is new/);assert.match(await b.read('#eligibility'),/Does not match because these fail/);
  await b.layout(390);await b.evaluate('document.querySelector("#outline").scrollIntoView()');await b.screenshot('audience-contradiction-mobile');
  await b.set('#name','');await b.click('#preview');assert.equal(await b.evaluate('return document.activeElement.id+document.querySelector("#name").getAttribute("aria-invalid")'),'nametrue');assert.equal(await b.disabled('#export'),true);assert.match(await b.read('#status'),/audience name/);
- console.log('Audience: keyboard validation, nested typed rule, unknown eligibility, invalidation, local download, contradiction checks, focus recovery and mobile layout.');
+ console.log('Audience: keyboard validation, nested typed rule, unknown eligibility, invalidation, local download, synthetic visitor, contradiction checks, focus recovery and mobile layout.');
 });

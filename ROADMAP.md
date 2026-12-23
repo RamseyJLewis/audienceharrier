@@ -46,3 +46,9 @@ Advisory v2 flags same-parameter AND across group branches (default Adobe catego
 - [x] A plain-language outline and a one-line reason for every fixture result. Composer labels use the same rule paths as the checks and the trace.
 - [x] Rule problems are explained but do not block the neutral export (proposed; the draft is still valid and reviewable).
 - [ ] Practitioner and assistive-technology review of the wording.
+
+## Sprint 9 — synthetic scenarios and independent evaluation checks
+- [x] Versioned hand-written scenarios cover signals arriving over time, boundaries, precedence, negation and rejected inputs. See `fixtures/signal-scenarios.json`.
+- [x] A separate numeric oracle agrees with the engine on 4,000 seeded random rule and visitor pairs. Definite results also hold for every way of filling in missing signals.
+- [x] The preview can evaluate a made-up visitor built from catalog values only.
+- [ ] Known limit: conditions are evaluated one by one, so a contradictory rule returns unknown while its signal is missing. Audience checks report the contradiction.
