@@ -106,7 +106,7 @@ $('preview').addEventListener('click',()=>{try{
  items($('outline'),describeDraft(draft).map(({path,depth,text})=>({text:(path==='root'?'':path+' · ')+text,depth})));
  tryVisitor();
  const plan=planTestVisitors(draft);
- $('testVisitors').textContent=(plan.visitors.length?plan.visitors.length+' test visitors cover each condition that can change the result.':'No test visitor can show a difference.')+' The worksheet lists them with a build checklist.';
+ $('testVisitors').textContent=(plan.readyForSignOff?plan.visitors.length+' test visitors cover every condition. The worksheet lists them with a build checklist.':'Some conditions cannot be tested on their own, so the worksheet cannot be signed off yet. See Audience checks.');
  const analysis=analyzeDraft(draft);
  items($('checks'),analysis.findings.length?analysis.findings.map(f=>({text:(f.severity==='problem'?'Problem: ':'Warning: ')+f.message,className:f.severity})):[{text:'No contradictions or redundant rules found.'}]);
  $('coverage').textContent='Matches '+analysis.coverage.matched+' of '+analysis.coverage.total+' synthetic value combinations. This is not an audience size or traffic estimate. '+analysis.domain;

@@ -42,13 +42,27 @@ export function planTestVisitors(value){
   }
   if(best){use(best.visitor,best.a,path);use(best.twin,best.b,path);}else untested.push(path);
  }
- // Drop one deciding signal at a time from a matching visitor.
- const base=visitors.find(v=>v.expect==='match')?.visitor,missing=[];
- if(base)for(const signal of signals){
-  const visitor=Object.fromEntries(Object.entries(base).filter(([name])=>name!==signal));
-  if(evaluateDraft(draft,visitor)==='unknown')missing.push({visitor,missing:signal});
+ // Without isolating pairs, still show each result the whole audience can give.
+ const totals={match:0,'no-match':0};for(const outcome of results.values())totals[outcome]++;
+ for(const expect of ['match','no-match'])if(totals[expect]&&!visitors.some(v=>v.expect===expect)){
+  visitors.push({visitor:all.find(visitor=>results.get(keyOf(visitor))===expect),expect,checks:[]});
  }
- return {schema:'harrier-test-visitors/1',source:'synthetic-fixture',signals,visitors,missing,untested};
+ // For each signal, search every combination of the others for one where leaving it
+ // out makes the result unknown. Record the signal when no such combination exists.
+ const missing=[],neverUnknown=[],ordered=[...visitors.map(v=>v.visitor),...all];
+ for(const signal of signals){
+  let found=null;const tried=new Set();
+  for(const full of ordered){
+   const visitor=Object.fromEntries(Object.entries(full).filter(([name])=>name!==signal)),key=keyOf(visitor);
+   if(tried.has(key))continue;tried.add(key);
+   if(evaluateDraft(draft,visitor)==='unknown'){found=visitor;break;}
+  }
+  if(found)missing.push({visitor:found,missing:signal});else neverUnknown.push(signal);
+ }
+ const constant=totals.match===0?'no-match':totals['no-match']===0?'match':null;
+ return {schema:'harrier-test-visitors/2',source:'synthetic-fixture',signals,visitors,missing,neverUnknown,untested,constant,
+  // Sign-off needs a result that can vary and an isolating pair for every condition.
+  readyForSignOff:constant===null&&untested.length===0};
 }
 
 // The audience name is free text, so nothing in it may act as Markdown or HTML.
@@ -73,12 +87,18 @@ export function buildWorksheet(value){
   ...review.conditions.map(c=>'- [ ] Rule '+c.path+': '+c.note),
   ...review.groupRisks.map(r=>'- [ ] '+(r.path==='root'?'Whole audience':'Group '+r.path)+' ('+r.signal.split(', ').map(s=>signalNames[s]).join(', ')+'): '+r.note),'',
   '## 4. Test visitors','',
-  'Use a test environment and made-up values only. Each rule has two visitors that differ in one signal and should get different results.',''];
- if(plan.visitors.length)lines.push(...table(['#',...heads,'Expected','Tests rule','Seen in Target'],plan.visitors.map((v,i)=>[i+1,...show(v.visitor),results[v.expect],v.checks.join(', '),''])),'');
- else lines.push('No test visitor can show a difference, because every visitor gets the same result.','');
- if(plan.untested.length&&plan.visitors.length)lines.push('No visitor can show the effect of rule '+plan.untested.join(', ')+'. See the problems in section 2.','');
- if(plan.missing.length)lines.push('### Missing signals','','The reviewed Adobe pages do not say what happens here. Record what you see. Do not assume it.','',
+  'Use a test environment and made-up values only.',''];
+ const paired=[...rules.keys()].filter(path=>!plan.untested.includes(path));
+ if(paired.length)lines.push('These rules each have two visitors that differ in one signal and should get different results: '+paired.join(', ')+'.','');
+ if(plan.constant)lines.push('**Every listed value combination gives the same result: '+results[plan.constant]+'.** Testing cannot show that this audience was built correctly.','');
+ if(plan.untested.length)lines.push('**No pair of visitors tests these rules on their own: '+plan.untested.join(', ')+'.** Another rule covers or contradicts them. See section 2.','');
+ lines.push(...table(['#',...heads,'Expected','Tests rule','Seen in Target'],plan.visitors.map((v,i)=>[i+1,...show(v.visitor),results[v.expect],v.checks.join(', ')||'Whole audience only',''])),'');
+ lines.push('### Missing signals','');
+ if(plan.missing.length)lines.push('The reviewed Adobe pages do not say what happens here. Record what you see. Do not assume it.','',
   ...table(['Not sent',...heads,'SignalHarrier','Seen in Target'],plan.missing.map(m=>[signalNames[m.missing],...show(m.visitor),'Unknown',''])),'');
- lines.push('## 5. Sign-off','','- [ ] Every test visitor got its expected result.','- [ ] Results for missing signals are recorded and acceptable.','- [ ] No personal data, identifiers or production visitors were used.','');
+ if(plan.neverUnknown.length)lines.push('Leaving out these signals never makes the SignalHarrier result unknown, so they have no row: '+plan.neverUnknown.map(signal=>signalNames[signal]).join(', ')+'.','');
+ lines.push('## 5. Sign-off','');
+ if(!plan.readyForSignOff)lines.push('**Do not sign off yet.** '+(plan.constant?'This audience gives every visitor the same result':'Rules '+plan.untested.join(', ')+' cannot be tested on their own')+'. Fix the problems in section 2 and download a new worksheet.','');
+ else lines.push('- [ ] Every test visitor got its expected result.','- [ ] Results for missing signals are recorded and acceptable.','- [ ] No personal data, identifiers or production visitors were used.','');
  return lines.join('\n');
 }
