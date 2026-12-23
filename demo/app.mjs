@@ -2,10 +2,11 @@ import {reviewMapping} from './mapping-review.mjs';
 import {analyzeDraft,describeDraft,summarizeOutcome} from './audience-analysis.mjs';
 import {capabilities,statusLabels} from './capabilities.mjs';
 import {MAX_DRAFT_BYTES,examples,readDraftFile} from './drafts.mjs';
+import {buildWorksheet,planTestVisitors} from './worksheet.mjs';
 import {catalog,signalNames,operatorNames,createDraft,explainDraft,fixtures,LIMITS} from './core.mjs';
 const $=id=>document.getElementById(id);
 let draft=null,next=0;
-const invalidate=()=>{relabel();draft=null;$('export').disabled=true;$('output').textContent='Validate after editing.';$('status').textContent='';$('eligibility').textContent='';$('trace').textContent='';$('mapping').textContent='';$('outline').replaceChildren();$('checks').replaceChildren();$('coverage').textContent='';tryVisitor();$('name').removeAttribute('aria-invalid');};
+const invalidate=()=>{relabel();draft=null;$('export').disabled=true;$('worksheet').disabled=true;$('testVisitors').textContent='';$('output').textContent='Validate after editing.';$('status').textContent='';$('eligibility').textContent='';$('trace').textContent='';$('mapping').textContent='';$('outline').replaceChildren();$('checks').replaceChildren();$('coverage').textContent='';tryVisitor();$('name').removeAttribute('aria-invalid');};
 // Number visible rules by the same paths that explanations and checks use.
 function relabel(){
  const root=$('rules').firstElementChild;if(!root)return;
@@ -98,11 +99,13 @@ function tryVisitor(){
 }
 $('preview').addEventListener('click',()=>{try{
  draft=createDraft($('name').value,$('rules').firstElementChild.readNode());
- $('output').textContent=JSON.stringify(draft,null,2);$('status').textContent='Validated neutral audience draft; no Adobe compatibility claim.';$('export').disabled=false;
+ $('output').textContent=JSON.stringify(draft,null,2);$('status').textContent='Validated neutral audience draft; no Adobe compatibility claim.';$('export').disabled=false;$('worksheet').disabled=false;
  const evaluations=Object.entries(fixtures).map(([name,v])=>[name,explainDraft(draft,v)]);
  $('eligibility').textContent=evaluations.map(([name,result])=>name+': '+result.outcome+'\n  '+summarizeOutcome(result.tree)).join('\n');
  items($('outline'),describeDraft(draft).map(({path,depth,text})=>({text:(path==='root'?'':path+' · ')+text,depth})));
  tryVisitor();
+ const plan=planTestVisitors(draft);
+ $('testVisitors').textContent=(plan.visitors.length?plan.visitors.length+' test visitors cover each condition that can change the result.':'No test visitor can show a difference.')+' The worksheet lists them with a build checklist.';
  const analysis=analyzeDraft(draft);
  items($('checks'),analysis.findings.length?analysis.findings.map(f=>({text:(f.severity==='problem'?'Problem: ':'Warning: ')+f.message,className:f.severity})):[{text:'No contradictions or redundant rules found.'}]);
  $('coverage').textContent='Matches '+analysis.coverage.matched+' of '+analysis.coverage.total+' synthetic value combinations. This is not an audience size or traffic estimate. '+analysis.domain;
@@ -113,5 +116,7 @@ $('preview').addEventListener('click',()=>{try{
  $('trace').textContent=evaluations.map(([name,result])=>[name,...lines(result.tree)].join('\n')).join('\n\n');
  const review=reviewMapping(draft);$('mapping').textContent=review.conditions.map(c=>c.path+' · '+c.signal+' → '+c.category+(c.candidateEvaluator?' · candidate evaluator “'+c.candidateEvaluator+'”':'')+' ('+c.status+')\n'+c.note).join('\n\n')+'\n\n'+review.grouping+(review.groupRisks.length?'\n\n'+review.groupRisks.map(r=>r.path+' · '+r.signal+' — '+r.note).join('\n\n'):'');
  }catch(e){invalidate();if(/audience name/.test(e.message)){$('name').setAttribute('aria-invalid','true');$('name').focus();}$('status').textContent=e.message;}});
-$('export').addEventListener('click',()=>{if(!draft)return;const url=URL.createObjectURL(new Blob([JSON.stringify(draft,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='signalharrier-draft.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);$('status').textContent='Draft JSON export prepared.';});
+function download(text,type,filename){const url=URL.createObjectURL(new Blob([text],{type}));const a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+$('export').addEventListener('click',()=>{if(!draft)return;download(JSON.stringify(draft,null,2),'application/json','signalharrier-draft.json');$('status').textContent='Draft JSON export prepared.';});
+$('worksheet').addEventListener('click',()=>{if(!draft)return;download(buildWorksheet(draft),'text/markdown','signalharrier-worksheet.md');$('status').textContent='Worksheet prepared. It is a manual guide, not an Adobe import file.';});
 group($('rules'),1);

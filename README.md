@@ -34,5 +34,8 @@ After validation, the preview describes the rule in plain language and tests it 
 ### Reopening drafts
 Open a saved draft or load an example from the top of the composer. Loading replaces the current rules and can be undone once. Files are read on the device and are not uploaded or stored.
 
+### Build worksheet
+“Download build worksheet” produces a Markdown guide for building and testing the audience by hand. It lists made-up test visitors and their expected results from the SignalHarrier engine. It is not an Adobe import file, and Adobe Target results may differ.
+
 ### What is verified
 The preview lists each capability as verified on synthetic data, advisory, proposed or not built. The source is [demo/capabilities.mjs](demo/capabilities.mjs). Nothing is verified in Adobe Target or on a real site. See [proposed decisions](docs/DECISIONS.md).

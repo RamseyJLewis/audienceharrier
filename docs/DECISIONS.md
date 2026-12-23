@@ -11,3 +11,4 @@ All entries are **Proposed** until Ramsey accepts them after independent review.
 | SH-05 | The capture policy exists as an unconnected module limited to synthetic origins. | It can be reviewed before any permission or page access exists. | Start with an extension prototype. |
 | SH-06 | Over-collection ends a capture instead of dropping the extra fields. | Extra fields mean the reader is wrong and should not be trusted. | Keep allowed fields and ignore the rest. |
 | SH-07 | Capture and release each need fresh page facts and clocks that never run backwards. Any doubt ends the session. | Review of PR #6 showed both steps succeeding after a clock rollback. | Check only the document, as in the first version. |
+| SH-08 | The MVP handoff to Adobe Target is a manual worksheet with test visitors. | It is useful now and needs no vendor access or guessed payload. | Wait for a verified exporter before offering any handoff. |

@@ -62,3 +62,8 @@ Advisory v2 flags same-parameter AND across group branches (default Adobe catego
 - [x] A saved draft reopens in the composer after strict validation. Files are limited to 64 KB, read on the device, and never echoed in errors.
 - [x] Six examples load from the scenario library. Loading can be undone once.
 - [ ] Drafts are not stored in the browser. Saving still means exporting a file.
+
+## Sprint 12 — build worksheet and test visitors
+- [x] A Markdown worksheet gives a practitioner the rule, problems to fix, candidate Target categories, open questions and a sign-off list. It is a manual guide, not a payload.
+- [x] Test visitors isolate each condition: two visitors differ in one signal, and that condition alone decides both results. Numeric tests sit on both sides of the boundary.
+- [ ] Nobody has used the worksheet against a Target tenant. Missing-signal rows ask the tester to record what happens instead of predicting it.
