@@ -24,14 +24,18 @@ await runBrowserChecks(async b=>{
  const draft=JSON.parse(await b.download('#export','signalharrier-draft.json'));
  assert.equal(draft.schema,'harrier-audience-draft/2');assert.equal(draft.vendorCompatibility,'unverified');assert.equal(draft.tree.children[1].logic,'OR');assert.equal(draft.tree.children[1].children[0].value,2);assert.equal(await b.count('#output img'),0);assert.match(await b.read('#mapping'),/Custom parameter/);assert.match(await b.read('#trace'),/2\.1 · Synthetic cart items/);await b.click('#traceSummary');assert.equal(await b.evaluate('return document.querySelector("#traceSummary").parentElement.open'),true);await b.screenshot('audience-desktop');await b.evaluate('document.querySelector("#traceSummary").scrollIntoView({block:"center"})');await b.screenshot('audience-detail');
  const guide=await b.download('#worksheet','signalharrier-worksheet.md');
- assert.match(guide,/^# Audience worksheet: Synthetic \\<img src=x\\>\n/);assert.match(guide,/not an Adobe import file/);assert.match(guide,/\| Synthetic cart items \(0–5\) \|/);assert.match(await b.read('#testVisitors'),/test visitors cover/);
+ assert.match(guide,/^# Audience worksheet: Synthetic \\<img src=x\\>\n/);assert.match(guide,/not an Adobe import file/);assert.match(guide,/\| Synthetic cart items \(0–5\) \|/);assert.match(await b.read('#testVisitors'),/test visitors cover every condition/);
  // Site names reach the worksheet, never the neutral draft, and mistakes are explained.
  await b.set('#term-cartItems','customer.email');await b.click('#preview');assert.equal(await b.disabled('#export'),true);assert.match(await b.read('#termsStatus'),/identifier or personal data/);
  await b.set('#term-cartItems','cartCount');await b.click('#preview');assert.deepEqual(JSON.parse(await b.read('#output')),draft);
  assert.match(await b.download('#worksheet','signalharrier-worksheet.md'),/\| cartCount \| 2 \|/);
  const names=await b.download('#saveTerms','signalharrier-site-names.json');
  await b.set('#term-cartItems','');await b.chooseFile('#openDraft','names.json',names);await b.waitFor('#loadStatus',/Site names opened/);
- assert.equal(await b.evaluate('return document.querySelector("#term-cartItems").value'),'cartCount');assert.deepEqual(await b.evaluate('return [...document.querySelectorAll("#rules [data-kind]")].length'),4);
+ assert.equal(await b.evaluate('return document.querySelector("#term-cartItems").value'),'cartCount');assert.equal(await b.evaluate('return [...document.querySelectorAll("#rules [data-kind]")].length'),4);
+ // Typed site names are kept when a file replaces them.
+ const typed=()=>b.evaluate('return document.querySelector("#term-cartItems").value');
+ await b.set('#term-cartItems','editedName');await b.click('#undo');assert.equal(await typed(),'');assert.equal(await b.read('#undo'),'Return to loaded site names');
+ await b.click('#undo');assert.equal(await typed(),'editedName');assert.equal(await b.count('#rules [data-kind]'),4);await b.click('#preview');
  // The exported file reopens as the same draft; other files change nothing.
  const saved=JSON.stringify(draft);
  await b.evaluate('document.querySelector("#example").value="nested-precedence"');await b.click('#loadExample');
@@ -40,7 +44,10 @@ await runBrowserChecks(async b=>{
  await b.chooseFile('#openDraft','not-a-draft.json','person@example.invalid');await b.waitFor('#loadStatus',/not valid JSON.*unchanged/);assert.doesNotMatch(await b.read('#loadStatus'),/person@/);
  assert.equal(await b.count('[data-kind="condition"]'),5);
  await b.chooseFile('#openDraft','saved.json',saved);await b.waitFor('#loadStatus',/Draft opened/);await b.click('#preview');assert.deepEqual(JSON.parse(await b.read('#output')),draft);
- await b.click('#undo');assert.equal(await b.count('[data-kind="condition"]'),5);assert.equal(await b.hidden('#undo'),true);assert.equal(await b.active(),'name');
+ // Edits made after a load survive undoing it.
+ await b.set('#name','Edited after loading');await b.click('#undo');assert.equal(await b.count('[data-kind="condition"]'),5);assert.match(await b.read('#loadStatus'),/your edits to them are kept/);
+ assert.equal(await b.read('#undo'),'Return to loaded rules');assert.equal(await b.active(),'undo');
+ await b.click('#undo');assert.equal(await b.evaluate('return document.querySelector("#name").value'),'Edited after loading');assert.equal(await b.count('[data-kind="condition"]'),2);assert.equal(await b.read('#undo'),'Undo load');
  await b.chooseFile('#openDraft','saved.json',saved);await b.waitFor('#loadStatus',/Draft opened/);await b.click('#preview');
  await b.viewport(390,844,true);await b.layout(390);await b.screenshot('audience-mobile');
  await b.evaluate('Array.from(document.querySelectorAll("#rules button")).find(x=>x.textContent==="Remove group").click()');assert.equal(await b.disabled('#export'),true);

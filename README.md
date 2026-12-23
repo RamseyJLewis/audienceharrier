@@ -32,7 +32,7 @@ After validation, the preview describes the rule in plain language and tests it 
 [fixtures/signal-scenarios.json](fixtures/signal-scenarios.json) holds hand-written audiences, signal snapshots and expected results. In the preview, “Try a synthetic visitor” evaluates a visitor assembled from catalog values. Nothing is read from a page.
 
 ### Reopening drafts
-Open a saved draft or load an example from the top of the composer. Loading replaces the current rules and can be undone once. Files are read on the device and are not uploaded or stored.
+Open a saved draft or load an example from the top of the composer. Loading replaces the current rules. “Undo load” switches between the previous and loaded rules and keeps edits to both, until the next load. The same applies when a site names file replaces typed names. Files are read on the device and are not uploaded or stored.
 
 ### Build worksheet
 “Download build worksheet” produces a Markdown guide for building and testing the audience by hand. It lists made-up test visitors and their expected results from the SignalHarrier engine. It is not an Adobe import file, and Adobe Target results may differ.

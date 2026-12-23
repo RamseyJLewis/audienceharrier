@@ -48,11 +48,56 @@ test('missing-signal rows are unknown, never predicted',()=>{
  assert.deepEqual(plan.missing,[{visitor:{},missing:'pageType'}]);
  const text=buildWorksheet(example('exclude-checkout'));assert.match(text,/\| Page type \| \(not sent\) \| Unknown \|  \|/);assert.match(text,/Do not assume it/);
 });
-test('contradictory and partly redundant audiences say what cannot be tested',()=>{
- const none=planTestVisitors(example('contradiction'));assert.deepEqual(none.visitors,[]);assert.deepEqual(none.untested,['1','2']);
- assert.match(buildWorksheet(example('contradiction')),/every visitor gets the same result/);
- const partial=createDraft('Partial',g('AND',c('cartItems','at_least',3),c('cartItems','at_least',1)));
- assert.deepEqual(planTestVisitors(partial).untested,['2']);assert.match(buildWorksheet(partial),/No visitor can show the effect of rule 2/);
+test('missing-signal rows are found for every signal, not only from the first match',()=>{
+ const rule=(logic)=>createDraft('Missing',g(logic,c('pageType','equals','product'),c('visitorType','equals','returning')));
+ // Reported in review: the OR case used to list only the page type.
+ for(const logic of ['OR','AND']){
+  const draft=rule(logic),plan=planTestVisitors(draft);
+  assert.deepEqual(plan.missing.map(m=>m.missing),['pageType','visitorType'],logic);assert.deepEqual(plan.neverUnknown,[]);
+  for(const m of plan.missing){assert.ok(!(m.missing in m.visitor));assert.equal(Object.keys(m.visitor).length,1);assert.equal(evaluateDraft(draft,m.visitor),'unknown');}
+ }
+});
+test('a signal that can never cause unknown is named instead of left out silently',()=>{
+ const draft=createDraft('Masked',g('AND',c('pageType','equals','product'),g('OR',c('cartItems','at_least',2),c('visitorType','equals','new'),c('visitorType','equals','returning'))));
+ const plan=planTestVisitors(draft);
+ assert.deepEqual(plan.neverUnknown,['cartItems']);assert.deepEqual(plan.missing.map(m=>m.missing),['pageType','visitorType']);
+ assert.match(buildWorksheet(draft),/never makes the SignalHarrier result unknown.*Synthetic cart items/);
+});
+test('the missing-signal search agrees with an exhaustive check on every example',()=>{
+ for(const {name,tree,id} of examples){
+  const draft=createDraft(name,tree),plan=planTestVisitors(draft);
+  for(const signal of plan.signals){
+   const others=plan.signals.filter(s=>s!==signal).reduce((rows,s)=>rows.flatMap(row=>catalog[s].values.map(v=>({...row,[s]:v}))),[{}]);
+   assert.equal(plan.missing.some(m=>m.missing===signal),others.some(v=>evaluateDraft(draft,v)==='unknown'),id+' '+signal);
+   assert.notEqual(plan.missing.some(m=>m.missing===signal),plan.neverUnknown.includes(signal));
+  }
+ }
+});
+const signOff=/- \[ \] Every test visitor got its expected result/;
+test('contradictory and match-everything audiences cannot be signed off',()=>{
+ const never=example('contradiction'),always=createDraft('Always',g('OR',c('pageType','equals','product'),c('pageType','not_equals','product')));
+ for(const [draft,constant,word] of [[never,'no-match','No match'],[always,'match','Match']]){
+  const plan=planTestVisitors(draft),text=buildWorksheet(draft);
+  assert.equal(plan.constant,constant);assert.equal(plan.readyForSignOff,false);assert.deepEqual(plan.untested,['1','2']);
+  assert.deepEqual(plan.visitors.map(v=>[v.expect,v.checks]),[[constant,[]]]);
+  assert.match(text,new RegExp('gives the same result: '+word+'\\.'));assert.match(text,/Do not sign off yet/);assert.doesNotMatch(text,signOff);assert.doesNotMatch(text,/These rules each have two visitors/);
+ }
+});
+test('correlated rules are reported as untested without claiming every visitor is the same',()=>{
+ // Each branch repeats the other in a different order, so neither can be isolated.
+ const twin=createDraft('Twin',g('OR',g('AND',c('pageType','equals','product'),c('visitorType','equals','new')),g('AND',c('visitorType','equals','new'),c('pageType','equals','product'))));
+ const plan=planTestVisitors(twin),text=buildWorksheet(twin);
+ assert.deepEqual(plan.untested,['1.1','1.2','2.1','2.2']);assert.equal(plan.constant,null);assert.equal(plan.readyForSignOff,false);
+ assert.deepEqual(plan.visitors.map(v=>v.expect),['match','no-match']);assert.match(text,/Whole audience only/);
+ assert.doesNotMatch(text,/gives the same result/);assert.match(text,/Do not sign off yet/);assert.doesNotMatch(text,signOff);
+ const partial=createDraft('Partial',g('AND',c('cartItems','at_least',3),c('cartItems','at_least',1))),partly=buildWorksheet(partial);
+ assert.deepEqual(planTestVisitors(partial).untested,['2']);assert.match(partly,/different results: 1\./);assert.match(partly,/No pair of visitors tests these rules on their own: 2\./);assert.doesNotMatch(partly,signOff);
+});
+test('a fully testable audience keeps its sign-off list',()=>{
+ for(const {name,tree,id} of examples.filter(e=>e.id!=='contradiction')){
+  const draft=createDraft(name,tree);assert.equal(planTestVisitors(draft).readyForSignOff,true,id);
+  const text=buildWorksheet(draft);assert.match(text,signOff);assert.doesNotMatch(text,/Do not sign off/);
+ }
 });
 test('the worksheet never presents itself as Adobe-ready',()=>{
  for(const {name,tree} of examples){

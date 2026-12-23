@@ -82,16 +82,20 @@ function showTerms({terms:saved}){
  for(const {signal,parameter,values} of termInputs){parameter.value=saved[signal]?.parameter??'';for(const [value,i] of values)i.value=saved[signal]?.values?.[value]??'';}
  $('termsPanel').open=true;invalidate();
 }
+const typedTerms=()=>({terms:Object.fromEntries(termInputs.map(({signal,parameter,values})=>[signal,{parameter:parameter.value,values:Object.fromEntries(values.map(([value,i])=>[value,i.value]))}]))});
 $('saveTerms').addEventListener('click',()=>{try{download(JSON.stringify(readTerms(),null,2),'application/json','signalharrier-site-names.json');$('termsStatus').textContent='Site names file prepared.';}catch(e){$('termsStatus').textContent=e.message;}});
-// Loading replaces the current rules, so the previous ones stay one click away.
-let previous=null,fileRequest=0;
+// Loading replaces the current rules or site names, so the other version stays one
+// click away. Switching swaps the two, including any edits, so nothing is discarded.
+let previous=null,showingLoaded=false,fileRequest=0;
 const snapshot=()=>({name:$('name').value,tree:$('rules').firstElementChild.readNode()});
+const keep=(what,state)=>{previous={what,state};showingLoaded=true;};
+function loaded(message){$('undo').hidden=!previous;$('undo').textContent=showingLoaded?'Undo load':'Return to loaded '+previous.what;$('loadStatus').textContent=message;}
 function load({name,tree},message){
  $('rules').replaceChildren();$('name').value=name;group($('rules'),1,tree);
- $('undo').hidden=!previous;$('loadStatus').textContent=message;
+ loaded(message);
 }
 for(const {id,name} of examples){const o=document.createElement('option');o.value=id;o.textContent=name;$('example').append(o);}
-$('loadExample').addEventListener('click',()=>{fileRequest++;const chosen=examples.find(e=>e.id===$('example').value);previous=snapshot();load(chosen,'Example loaded. Validate it to see the results.');});
+$('loadExample').addEventListener('click',()=>{fileRequest++;const chosen=examples.find(e=>e.id===$('example').value);keep('rules',snapshot());load(chosen,'Example loaded. Validate it to see the results.');});
 $('openDraft').addEventListener('change',async()=>{
  const input=$('openDraft'),file=input.files[0];if(!file)return;
  const request=++fileRequest;
@@ -101,12 +105,17 @@ $('openDraft').addEventListener('change',async()=>{
   // A newer choice wins if two files are opened in quick succession.
   if(request!==fileRequest)return;
   const opened=readSavedFile(bytes);
-  if(opened.kind==='terms'){showTerms(opened.value);$('loadStatus').textContent='Site names opened. Your rules are unchanged.';return;}
-  previous=snapshot();load(opened.value,'Draft opened. Validate it to see the results.');
+  if(opened.kind==='terms'){keep('site names',typedTerms());showTerms(opened.value);loaded('Site names opened. Your rules are unchanged.');return;}
+  keep('rules',snapshot());load(opened.value,'Draft opened. Validate it to see the results.');
  }catch(e){if(request===fileRequest)$('loadStatus').textContent='File not opened. '+e.message+' Your current rules are unchanged.';}
  finally{if(request===fileRequest)input.value='';}
 });
-$('undo').addEventListener('click',()=>{fileRequest++;const restore=previous;previous=null;load(restore,'Previous rules restored.');$('name').focus();});
+$('undo').addEventListener('click',()=>{
+ fileRequest++;showingLoaded=!showingLoaded;
+ const {what,state}=previous,message=showingLoaded?'Loaded '+what+' restored, with your edits.':'Previous '+what+' restored. The loaded '+what+' and your edits to them are kept.';
+ if(what==='rules'){previous={what,state:snapshot()};load(state,message);}else{previous={what,state:typedTerms()};showTerms(state);loaded(message);}
+ $('undo').focus();
+});
 $('capabilities').replaceChildren(...capabilities.map(({name,status,detail})=>{
  const li=document.createElement('li'),title=document.createElement('strong'),tag=document.createElement('span'),text=document.createElement('p');
  title.textContent=name;tag.textContent=statusLabels[status];tag.className='tag '+status;text.textContent=detail;li.append(title,tag,text);return li;
@@ -135,7 +144,7 @@ $('preview').addEventListener('click',()=>{
  items($('outline'),describeDraft(draft).map(({path,depth,text})=>({text:(path==='root'?'':path+' · ')+text,depth})));
  tryVisitor();
  const plan=planTestVisitors(draft);
- $('testVisitors').textContent=(plan.visitors.length?plan.visitors.length+' test visitors cover each condition that can change the result.':'No test visitor can show a difference.')+' The worksheet lists them with a build checklist.';
+ $('testVisitors').textContent=(plan.readyForSignOff?plan.visitors.length+' test visitors cover every condition. The worksheet lists them with a build checklist.':'Some conditions cannot be tested on their own, so the worksheet cannot be signed off yet. See Audience checks.');
  const analysis=analyzeDraft(draft);
  items($('checks'),analysis.findings.length?analysis.findings.map(f=>({text:(f.severity==='problem'?'Problem: ':'Warning: ')+f.message,className:f.severity})):[{text:'No contradictions or redundant rules found.'}]);
  $('coverage').textContent='Matches '+analysis.coverage.matched+' of '+analysis.coverage.total+' synthetic value combinations. This is not an audience size or traffic estimate. '+analysis.domain;
