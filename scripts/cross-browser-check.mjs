@@ -2,6 +2,7 @@
 // standard WebDriver commands only.
 // Usage: node scripts/cross-browser-check.mjs firefox|safari|iphone
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { withBrowser } from './webdriver.mjs';
@@ -9,7 +10,15 @@ import { withBrowser } from './webdriver.mjs';
 const browser = process.argv[2];
 assert.ok(['firefox', 'safari', 'iphone'].includes(browser), 'Choose firefox, safari or iphone');
 const TAB = '\uE004', OPTION = '\uE00A', ENTER = '\uE007';
-await withBrowser(browser, {}, async ({ url, downloads, command, at, run, open, serve, wait, click: tap, choose, text, count, active, press, send, until, download, version }) => {
+await withBrowser(browser, {}, async ({ url, downloads, command, at, run, open, serve, wait, click: tap, choose, text, count, active, press, send, until, download, version, capabilities }) => {
+  // The device this session really used, as the simulator itself names it.
+  const device = browser !== 'iphone' ? null : (() => {
+    const udid = capabilities['safari:deviceUDID'] ?? process.env.SIMULATOR_UDID;
+    const { devices } = JSON.parse(execFileSync('xcrun', ['simctl', 'list', 'devices', 'booted', '--json'], { encoding: 'utf8' }));
+    const booted = Object.entries(devices).flatMap(([runtime, list]) => list.map(({ name, udid }) => ({ name, runtime: runtime.split('.').pop(), udid })));
+    const used = booted.filter(d => udid ? d.udid.toLowerCase() === udid.toLowerCase() : true);
+    assert.equal(used.length, 1, 'Which simulator ran? ' + JSON.stringify({ udid, booted })); return { model: used[0].name, runtime: used[0].runtime, browserVersion: version };
+  })();
   const screenshots = new Map(), capture = async name => screenshots.set(name, Buffer.from(await command('GET', at('/screenshot')), 'base64'));
   // Taps from Safari's driver do not reach a page on the simulator: it received no touch or
   // mouse event at all. Check that nothing covers the control, then click it from a script.
@@ -85,6 +94,7 @@ await withBrowser(browser, {}, async ({ url, downloads, command, at, run, open, 
   if (process.env.BROWSER_EVIDENCE_DIR) {
     await mkdir(process.env.BROWSER_EVIDENCE_DIR, { recursive: true });
     for (const [name, bytes] of screenshots) await writeFile(join(process.env.BROWSER_EVIDENCE_DIR, `audience-${browser}-${name}.png`), bytes, { flag: 'wx' });
+    if (device) await writeFile(join(process.env.BROWSER_EVIDENCE_DIR, 'device.json'), JSON.stringify(device, null, 2) + '\n', { flag: 'wx' });
   }
-  console.log(`${browser} ${version}: ${browser === 'iphone' ? '' : 'keyboard validation, '}synthetic visitor, ${browser === 'iphone' ? 'file contents' : 'exports'}, contradiction, reopening, undo, discard question, worksheet and narrow layout passed.${browser === 'firefox' ? '' : ' Not checked: choosing a real file and printing' + (browser === 'iphone' ? ', saving a file and real taps.' : '.')}`);
+  console.log(`${browser} ${version}${device ? ` on simulated ${device.model}, ${device.runtime}` : ''}: ${browser === 'iphone' ? '' : 'keyboard validation, '}synthetic visitor, ${browser === 'iphone' ? 'file contents' : 'exports'}, contradiction, reopening, undo, discard question, worksheet and narrow layout passed.${browser === 'firefox' ? '' : ' Not checked: choosing a real file and printing' + (browser === 'iphone' ? ', saving a file and real taps.' : '.')}`);
 });

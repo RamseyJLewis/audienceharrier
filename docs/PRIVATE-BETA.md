@@ -50,7 +50,7 @@ A browser's question on leaving is best effort. Once a page is closed, nothing c
 
 ### Still needs a person
 
-[Hands-on checks](HANDS-ON-CHECKS.md) lists what no automated check can show. A simulated iPhone is not a phone, and no simulated Android phone is checked.
+[Hands-on checks](HANDS-ON-CHECKS.md) lists what no automated check can show. A simulated iPhone is not a phone, and the run's log names the model and iOS version it used. GitHub can cancel a Mac run before it starts. A cancelled run is not a pass: that check stays open for that commit. No simulated Android phone is checked.
 
 ## Questions this beta should answer
 

@@ -120,5 +120,5 @@ Advisory v2 flags same-parameter AND across group branches (default Adobe catego
 
 ## Sprint 22 — review copy and practitioner walkthrough
 - [x] `node scripts/build-review.mjs` makes a folder of pages that open with a double-click, so checks on a computer need no hosting. It refuses uncommitted changes, names its commit on every page and is compared with the packaged preview in CI.
-- [x] The practitioner questions are now a 15-minute walkthrough with one sample worksheet.
+- [x] The practitioner questions are now a 15-minute walkthrough with one sample worksheet. Every page, the sample included, shows the full commit it came from.
 - [ ] Phone checks still need an approved update of the private preview.

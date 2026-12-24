@@ -51,6 +51,9 @@ export function practitionerSample() {
   return buildWorksheetPage(draft, terms);
 }
 
+// The same visible line on every page, because each page can be opened or passed on alone.
+export const reviewLabel = commit => `<p class="review-copy">Review copy of commit <code>${commit}</code>. Synthetic data only. Works offline. Not a release.</p>`;
+
 export async function buildReview(output, commit) {
   if (!/^[0-9a-f]{40}$/.test(commit)) throw Error('A review copy needs a full commit id.');
   const styles = await read('demo/styles.css'), images = new Map();
@@ -63,19 +66,20 @@ export async function buildReview(output, commit) {
     return only(page, 'Development preview', 'Review copy ' + commit.slice(0, 7));
   };
   const script = await joinModules('app.mjs');
-  let app = selfContained(await read('demo/index.html'));
+  const label = reviewLabel(commit), atEnd = html => only(html, '</main>', label + '</main>');
+  let app = atEnd(selfContained(await read('demo/index.html')));
   app = only(only(app, '<script type="module" src="./app.mjs"></script>', `<script>${script}</script>`), "script-src 'self'", `script-src 'sha256-${sha256(script, 'base64')}'`);
-  const guide = await buildGuide(), selfGuide = selfContained(guide);
+  const guide = await buildGuide(), selfGuide = atEnd(selfContained(guide));
   // The checks use the guide's page, with their own text.
   const checks = renderMarkdown((await read('docs/HANDS-ON-CHECKS.md')).replaceAll('](USER-GUIDE.md#', '](#guide-'));
   const start = selfGuide.replace(/<title>[^<]*/, () => '<title>' + checks.title + ' | Harrier CX')
     .replace(/(<main class="guide">\n)[\s\S]*(\n<p><a href="\.\/index\.html">)/, (_, open, close) => open + checks.html.replaceAll('href="#guide-', 'href="./guide.html#')
-      + `\n<p>Review copy of commit <code>${commit}</code>. Synthetic data only. Not a release.</p>\n<p><a href="./practitioner-worksheet.html">Open the sample worksheet for the practitioner</a></p>` + close);
-  const files = { 'START-HERE.html': start, 'index.html': app, 'guide.html': selfGuide, 'practitioner-worksheet.html': practitionerSample() };
+      + `\n<p><a href="./practitioner-worksheet.html">Open the sample worksheet for the practitioner</a></p>` + close);
+  const files = { 'START-HERE.html': start, 'index.html': app, 'guide.html': selfGuide, 'practitioner-worksheet.html': only(practitionerSample(), '<main>\n', '<main>\n' + label + '\n') };
   for (const [name, html] of Object.entries(files)) if (/(?:src|href)="(?!data:|#|\.\/(?:index|guide|practitioner-worksheet)\.html)/.test(html.replace(/<script>[\s\S]*<\/script>/, ''))) throw Error('Outside reference in ' + name);
   await mkdir(output);
   for (const [name, html] of Object.entries(files)) await writeFile(join(output, name), html, { flag: 'wx' });
-  const manifest = { product: 'SignalHarrier', kind: 'synthetic-review-copy', productionReady: false, commit, files: Object.entries(files).map(([name, html]) => ({ name, sha256: sha256(html, 'hex'), size: Buffer.byteLength(html) })) };
+  const manifest = { product: 'SignalHarrier', kind: 'synthetic-review-copy', productionReady: false, offline: true, commit, files: Object.entries(files).map(([name, html]) => ({ name, sha256: sha256(html, 'hex'), size: Buffer.byteLength(html) })) };
   await writeFile(join(output, 'review-manifest.json'), JSON.stringify(manifest, null, 2) + '\n', { flag: 'wx' });
 }
 
