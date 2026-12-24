@@ -42,20 +42,21 @@ Open `http://127.0.0.1:8000/`. The build refuses to overwrite an existing `dist-
 | Files | Versioned JSON for drafts (`harrier-audience-draft/2`) and site names (`harrier-site-terms/1`), HTML or Markdown for the worksheet |
 | Storage and network | None. The page may load only its own files, enforced by a content security policy. Nothing is saved in the browser |
 | Packaging | A Node.js script that copies an exact file list, renders the user guide and writes SHA-256 checksums |
-| Checks | Node.js test runner, Chrome and Firefox through WebDriver, axe-core (the only installed package, for development) and GitHub Actions |
+| Checks | Node.js test runner, Chrome and Firefox through WebDriver, axe-core for accessibility, pdf.js to read printed worksheets back, and GitHub Actions. Both packages are for development only |
 
 Adobe Target is a subject of the mapping review, not part of the stack. There is no Adobe SDK, API client or credential here.
 
 ## Run the checks
 
 ```sh
-npm ci --ignore-scripts
+npm ci --ignore-scripts --omit=optional
 node --test tests/*.test.mjs
 node scripts/browser-check.mjs
 node scripts/firefox-check.mjs
+node scripts/leave-check.mjs chrome firefox
 ```
 
-The Chrome check needs Chrome and a matching ChromeDriver, and includes automated accessibility checks. The Firefox check runs the main journey and needs Firefox and geckodriver. CI runs all of them on every pull request. Automated checks find only some accessibility problems.
+The Chrome check needs Chrome and a matching ChromeDriver, and includes automated accessibility checks. It also prints the worksheet as A4 and US Letter PDFs and checks where the text lands. The Firefox check runs the main journey and needs Firefox and geckodriver. The leave check confirms that both browsers really ask before unsaved work is lost. CI runs all of them on every pull request. Automated checks find only some accessibility problems.
 
 ## How it works
 

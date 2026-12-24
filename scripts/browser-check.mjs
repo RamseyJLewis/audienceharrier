@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {runBrowserChecks} from './browser-harness.mjs';
+import {PAPER,checkPrintedWorksheet} from './pdf-check.mjs';
 await runBrowserChecks(async b=>{
  assert.ok(await b.evaluate('return document.images.length > 0 && [...document.images].every(i=>i.complete && i.naturalWidth>0 && i.getAttribute("alt")==="")'));
  assert.ok(await b.evaluate('return document.querySelector("link[rel=icon]")?.getAttribute("href")?.endsWith(".png") === true'));
@@ -29,6 +30,8 @@ await runBrowserChecks(async b=>{
  const draft=JSON.parse(await b.download('#export','signalharrier-draft.json'));
  assert.equal(draft.schema,'harrier-audience-draft/2');assert.equal(draft.vendorCompatibility,'unverified');assert.equal(draft.tree.children[1].logic,'OR');assert.equal(draft.tree.children[1].children[0].value,2);assert.equal(await b.count('#output img'),0);assert.match(await b.read('#mapping'),/Custom parameter/);assert.match(await b.read('#trace'),/2\.1 · Synthetic cart items/);await b.click('#traceSummary');assert.equal(await b.evaluate('return document.querySelector("#traceSummary").parentElement.open'),true);await b.screenshot('audience-desktop');await b.evaluate('document.querySelector("#traceSummary").scrollIntoView({block:"center"})');await b.screenshot('audience-detail');
  // A download may fail unseen, so it stays unsaved until the user confirms the file.
+ // The confirmation belongs to the exported version: it goes away on an edit and comes back.
+ assert.equal(await b.hidden('#confirmDraft'),false);await b.set('#value-4',3);assert.equal(await b.hidden('#confirmDraft'),true);await b.set('#value-4',2);assert.equal(await b.hidden('#confirmDraft'),false);await b.click('#preview');
  assert.equal(await warns(),true);await b.click('#confirmDraft');assert.equal(await warns(),false);assert.equal(await b.hidden('#confirmDraft'),true);assert.equal(await b.active(),'export');
  const guide=await b.download('#worksheet','signalharrier-worksheet.md');
  assert.match(guide,/^# Audience worksheet: Synthetic \\<img src=x\\>\n/);assert.match(guide,/not an Adobe import file/);assert.match(guide,/\| Synthetic cart items \(0–5\) \|/);assert.match(await b.read('#testVisitors'),/cannot be signed off yet.*site names are missing/);
@@ -62,9 +65,12 @@ await runBrowserChecks(async b=>{
  await b.click('#undo');assert.equal(await b.evaluate('return document.querySelector("#name").value'),'Edited after loading');
  const name=()=>b.evaluate('return document.querySelector("#name").value'),asked=()=>b.evaluate('return document.querySelector("#discard").open');
  // Review of PR 14: edit A, load B, edit B, load C. A must survive unless the user agrees.
- await b.click('#undo');await b.set('#name','Edited example');await b.click('#loadExample');
+ await b.click('#undo');await b.set('#name','Edited example');await b.focus('#loadExample');await b.keyboard('\uE007');
  assert.equal(await asked(),true);assert.match(await b.read('#discardText'),/“Edited after loading”.*for good/);assert.equal(await b.active(),'discardKeep');await b.accessible('discard question');await b.screenshot('audience-discard');
- await b.keyboard('\uE00C');assert.equal(await asked(),false);await b.waitFor('#loadStatus',/Nothing was loaded/);assert.equal(await name(),'Edited example');
+ // Tab reaches both answers and never the page behind. Escape returns to the button used.
+ const inside=()=>b.evaluate('const e=document.activeElement;return e===document.body||e.closest("#discard")!==null');
+ await b.keyboard('\uE004');assert.equal(await b.active(),'discardGo');for(let i=0;i<4;i++){await b.keyboard('\uE004');assert.equal(await inside(),true);}
+ await b.keyboard('\uE00C');assert.equal(await asked(),false);await b.waitFor('#loadStatus',/Nothing was loaded/);assert.equal(await b.active(),'loadExample');assert.equal(await name(),'Edited example');
  await b.click('#undo');assert.equal(await name(),'Edited after loading');await b.click('#undo');assert.equal(await name(),'Edited example');
  // Opening a file asks too.
  const opens=(file,text)=>b.chooseFile('#openDraft',file,text),asks=()=>b.waitFor('#discard[open] #discardText',/for good/);
@@ -84,6 +90,8 @@ await runBrowserChecks(async b=>{
  // Every panel open, with nested rules and results, at each width.
  const sections=open=>b.evaluate('document.querySelectorAll("details").forEach(d=>{d.open=arguments[0];})',open);
  await sections(true);await b.accessible('results, desktop');
+ // A 1280 px window at 200% zoom has 640 px of room, and at 400% it has 320 px.
+ await b.viewport(640,450);await b.layout(640);await b.accessible('results, 200% zoom');
  await b.viewport(320,844,true);await b.layout(320);await b.accessible('results, 320 px');
  await b.viewport(390,844,true);await b.layout(390);await b.accessible('results, mobile');
  await sections(false);await b.screenshot('audience-mobile');
@@ -104,19 +112,31 @@ await runBrowserChecks(async b=>{
  await b.openDownload('signalharrier-worksheet.html');await b.layout(390);await b.accessible('worksheet page, mobile');
  assert.equal(await b.evaluate('return performance.getEntriesByType("resource").length'),0);
  await b.viewport(1280,900);await b.accessible('worksheet page, desktop');await b.screenshot('worksheet-page');
- // The longest site values still leave every column on the paper, with room to write in the last one.
+ // All five signals and the longest site values, printed on real paper sizes. Some
+ // browsers ignore the page's landscape setting, so portrait has to work as well.
  await b.visit('index.html');
  const long=(prefix,value)=>(prefix+value.replace(/\W/g,'')+'_abcdefghijklmnopqrstuvwxyz_ABCDEFGHIJKLMNOPQRSTUVWXYZ_xxxxxxxxxx').slice(0,64);
- for(const [signal,values] of [['pageType',['product','homepage','checkout']],['locale',['en-US','en-GB','pt-BR']]]){await b.set('#term-'+signal,signal+'NameThatIsLong');for(const value of values)await b.set('#term-'+signal+'-'+value,long(signal[0],value));}
- await b.evaluate('const s=document.querySelector("#example");s.value="nested-precedence";');await b.click('#loadExample');await b.click('#preview');
- await b.download('#worksheetPage','signalharrier-worksheet.html');await b.download('#saveTerms','signalharrier-site-names.json');await b.click('#confirmTerms');assert.equal(await warns(),false);
+ for(const [signal,values] of [['pageType',['product','homepage','checkout']],['locale',['en-US','en-GB','pt-BR']],['cartItems',[]]]){await b.set('#term-'+signal,signal+'ParameterNameThatIsLongForOneTarget');for(const value of values)await b.set('#term-'+signal+'-'+value,long(signal[0],value));}
+ const c=(signal,operator,value)=>({kind:'condition',signal,operator,value});
+ const widest={...draft,name:'W'.repeat(100),tree:{kind:'group',logic:'AND',children:[c('visitorType','equals','returning'),c('pageType','not_equals','checkout'),c('locale','equals','en-US'),c('cartItems','at_least',2),{kind:'group',logic:'OR',children:[c('deviceType','equals','mobile'),c('deviceType','equals','tablet')]}]}};
+ await b.chooseFile('#openDraft','widest.json',JSON.stringify(widest));await b.waitFor('#loadStatus',/Draft opened/);await b.click('#preview');
+ assert.match(await b.read('#testVisitors'),/test visitors cover every condition/);
+ await b.download('#worksheetPage','signalharrier-worksheet.html');
+ await b.download('#saveTerms','signalharrier-site-names.json');await b.click('#confirmTerms');assert.equal(await warns(),false);
  await b.openDownload('signalharrier-worksheet.html');
- await b.cdp('Emulation.setEmulatedMedia',{media:'print'});await b.viewport(700,900);await b.layout(700);
- const widths=await b.evaluate('return [...document.querySelectorAll("table")].map(t=>[t.getBoundingClientRect().right<=innerWidth,t.querySelector("th:last-child").offsetWidth])');
- assert.equal(widths.length,3);assert.ok(widths.every(([fits,last])=>fits&&last>=100),JSON.stringify(widths));
- await b.cdp('Emulation.setEmulatedMedia',{media:''});await b.viewport(1280,900);await b.print('worksheet-page');
+ const rows=await b.evaluate('return [...document.querySelectorAll("tr")].map(r=>[...r.cells].map(c=>c.textContent))');
+ assert.equal(rows.filter(r=>r.length===9).length,8);
+ for(const paper of ['A4','Letter'])for(const landscape of [true,false]){
+  // Chrome follows the page's landscape setting, so clear it to print like a browser that does not.
+  if(!landscape)await b.evaluate('const s=document.createElement("style");s.id="portrait";s.textContent="@page{size:auto}";document.head.append(s)');
+  const pdf=await b.printPaper(PAPER[paper],landscape,'worksheet-'+paper.toLowerCase()+(landscape?'-landscape':'-portrait'));
+  assert.ok(await checkPrintedWorksheet(pdf,{paper,landscape,rows})<=8);
+  await b.evaluate('document.querySelector("#portrait")?.remove()');
+ }
+ await b.viewport(320,844,true);await b.layout(320);await b.viewport(640,450);await b.layout(640);await b.accessible('widest worksheet, 200% zoom');await b.viewport(1280,900);
  await b.visit('guide.html');assert.equal(await b.read('h1'),'SignalHarrier user guide');await b.accessible('guide, desktop');await b.screenshot('guide-desktop');
  await b.viewport(320,844,true);await b.layout(320);await b.accessible('guide, 320 px');
+ await b.viewport(640,450);await b.layout(640);await b.accessible('guide, 200% zoom');
  await b.evaluate('document.querySelector(".guide > p:last-child a").click()');await b.waitFor('h1',/^SignalHarrier$/);
  assert.deepEqual(await b.evaluate('const a=document.querySelector(".lead a");return [a.getAttribute("href"),a.target,a.rel]'),['./guide.html','_blank','noopener']);
  console.log('Audience: keyboard validation, nested typed rule, unknown eligibility, invalidation, local download, build worksheet, reopening drafts, examples, undo, synthetic visitor, contradiction checks, focus recovery, questions before unsaved work is lost, worksheet page, guide, mobile layout and automated accessibility checks.');

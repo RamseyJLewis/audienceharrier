@@ -14,12 +14,13 @@ It does not read pages, count visitors, create Adobe audiences or support signal
 |---|---|---|
 | Rule results match an independent evaluator | Engineering check done | `tests/scenarios.test.mjs` in CI |
 | Drafts, worksheet and page never claim Adobe compatibility | Engineering check done | Tests in CI. [Mapping review](ADOBE-MAPPING-REVIEW.md) stays advisory |
-| Automated accessibility and phone-width checks | Engineering check done | axe-core in Chrome at desktop, 390 px and 320 px, in CI |
+| Automated accessibility, zoom and phone-width checks | Engineering check done | axe-core in Chrome at desktop, 640 px, 390 px and 320 px, in CI |
+| Printed worksheet | Engineering check done. Paper open | PDF text positions on A4 and US Letter, in CI |
 | Second browser | Engineering check done | Main journey in Firefox at 600 px and wider, in CI |
-| Work is not lost by accident | Code review passed at `6b75693`. Hands-on check open | Separate undo for rules and site names, a question before a load discards unsaved work, and a warning before leaving. Phones may not show that warning. The page cannot see whether a download arrived, so the user confirms it. Closed pages cannot be recovered |
-| ChatGPT review of the final commit | Open | The stack was accepted at `7098158` for owner-only synthetic review, not for a beta. The commit chosen for the beta needs its own review |
+| Work is not lost by accident | Code review passed at `6b75693`. Checked in Chrome and Firefox in CI. Safari and phones open | Separate undo for rules and site names, a question before a load discards unsaved work, and a warning before leaving. Phones may not show that warning. The page cannot see whether a download arrived, so the user confirms it. Closed pages cannot be recovered |
+| ChatGPT review of the final commit | Open | The stack was accepted at `c01fe07` for owner-only synthetic review, not for a beta. The commit chosen for the beta needs its own review |
 | Manual keyboard, VoiceOver and NVDA pass | Open | A person, on the final combined version |
-| Manual Safari and 400% zoom check | Open | A person, on the final combined version |
+| Manual Safari, iPhone and Android check | Open | A person, on the final combined version |
 | Practitioner reads the worksheet | Open | Someone who builds Target audiences follows it and says where it is unclear |
 | Private deployment | Open | Ramsey approves the exact commit and address |
 | Feedback route and invitations | Open | Ramsey decides, using the Harrier CX beta kit |
@@ -30,18 +31,27 @@ Each gate closes on its own. Passing one does not imply another.
 
 ## Hands-on checks before anyone is invited
 
-One person does these on the final version, in Chrome, Safari and Firefox on a computer, and on one iPhone and one Android phone. Write down the browser, version and result.
+### Already checked automatically
 
-1. **Leaving.** Change the audience name by typing, then reload. On a computer the browser should ask first. On a phone it may not. The question is best effort: once a page is closed, nothing can be recovered.
-2. **Confirming a draft.** Export, and do not confirm. Reloading should still ask. Cancel, confirm the file, and reload. It should not ask.
-3. **Confirming after an edit.** Export, then change a rule. "I have the draft file" should disappear. Change the rule back, and it should return.
-4. **Undo and confirm.** Edit, load an example, undo, export and confirm. Then load two examples in a row. No question should appear.
-5. **The discard question.** Edit, load an example, edit it, and load another. Focus should start on "Keep my work". Tab should stay between the two buttons, Escape should keep everything, and focus should return to the control you used.
-6. **Site names.** Repeat checks 2 and 5 with site names.
-7. **The worksheet page.** Open the downloaded file, tick a box and print it on paper. Then repeat with every site name filled in with long values. Every column should be readable, with room to write in "Seen in Target".
-8. **Zoom.** Use the page, the guide and the worksheet at 200% and 400%. Nothing should be cut off or need sideways scrolling, except inside a table.
-9. **Screen reader.** Do tasks 2 and 4 from the user guide with VoiceOver and NVDA. Listen for the results, the discard question and the table headings.
-10. **Guide.** Open it from the page and go back. Your rules should still be there.
+CI runs these on the built preview for every change, in desktop Chrome and, where noted, Firefox:
+
+- The browser asks before a reload loses typed rules or site names, and stops asking once a file is confirmed (Chrome and Firefox).
+- A confirmation disappears when the rules change and returns when they are changed back.
+- In the discard question, Tab reaches both answers and not the page behind, Escape keeps everything, and focus returns to the button used.
+- The page, guide and worksheet fit at 640 px and 320 px, the widths of a 1280 px window at 200% and 400% zoom, with no axe-core problems.
+- A worksheet with all five signals and long site values, saved as A4 and US Letter PDFs in both directions, keeps every row whole, inside the margins, with room to write.
+
+A browser's question on leaving is best effort. Once a page is closed, nothing can be recovered.
+
+### Still needs a person
+
+Do these on the final version. Write down the device, browser, version and result.
+
+1. **Safari on a Mac.** Do user guide tasks 1 to 4. Reload with a typed change and note whether Safari asks. Zoom to 200% and 400%.
+2. **An iPhone and an Android phone.** Do tasks 1 to 4. Check that downloads can be found and opened. Note whether the browser asks before leaving.
+3. **Paper.** Print a worksheet with long site values from Safari and one other browser. Write in "Seen in Target" with a pen.
+4. **VoiceOver and NVDA.** Do tasks 2 and 4. Listen for the results, the discard question and the table headings.
+5. **Keyboard only.** Do task 2 without a mouse and judge whether the order makes sense.
 
 ## Questions this beta should answer
 

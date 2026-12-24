@@ -1,5 +1,5 @@
 // Browser checks exercise only the allowlisted synthetic preview on loopback.
-// Uses Node's built-ins and the runner's existing Chrome/ChromeDriver. axe-core is the only installed package.
+// Uses Node's built-ins and the runner's existing Chrome/ChromeDriver. axe-core and pdfjs-dist are the only installed packages.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
@@ -26,7 +26,7 @@ async function driverPort(child){
   child.stdout.on('data',read);child.stderr.on('data',read);child.once('error',fail);child.once('exit',exit);
  });
 }
-const axeSource=await readFile(new URL('../node_modules/axe-core/axe.min.js',import.meta.url),'utf8').catch(()=>{throw Error('axe-core is not installed. Run: npm ci --ignore-scripts');});
+const axeSource=await readFile(new URL('../node_modules/axe-core/axe.min.js',import.meta.url),'utf8').catch(()=>{throw Error('axe-core is not installed. Run: npm ci --ignore-scripts --omit=optional');});
 const AXE_TAGS=['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa','best-practice'];
 export async function runBrowserChecks(checks){
  const tmp=await mkdtemp(join(tmpdir(),'harrier-chrome-'));
@@ -108,6 +108,11 @@ export async function runBrowserChecks(checks){
    const pdf=await api('POST','/print',{orientation:'portrait',background:false,shrinkToFit:true});
    const bytes=Buffer.from(pdf,'base64');assert.equal(bytes.subarray(0,5).toString(),'%PDF-');assert.ok(bytes.length>1000);if(name)captures.set(name+'.pdf',bytes);
   };
+  // Prints on a given paper, in millimetres, using the margins the page sets.
+  const printPaper=async([short,long],landscape,name)=>{
+   const {data}=await cdp('Page.printToPDF',{paperWidth:short/25.4,paperHeight:long/25.4,landscape,preferCSSPageSize:false,printBackground:false});
+   const bytes=Buffer.from(data,'base64');captures.set(name+'.pdf',bytes);return bytes;
+  };
   const screenshot=async(name)=>{const data=await api('GET','/screenshot');const bytes=Buffer.from(data,'base64');assert.equal(bytes.subarray(0,8).toString('hex'),'89504e470d0a1a0a');assert.ok(bytes.length>1000);captures.set(name+'.png',bytes);};
   // Runs axe-core inside the page through WebDriver. It finds some problems, not all of them,
   // so a pass is not an accessibility certification. Items it cannot decide also fail.
@@ -126,7 +131,7 @@ export async function runBrowserChecks(checks){
   await viewport(1280,900);await goto();
   assert.ok((await evaluate('return document.title')).includes('Harrier'));
   await layout(1280);
-  await checks({evaluate,click,set,read,disabled,hidden,count,viewport,layout,keyboard,focus,active,download,chooseFile,waitFor,print,screenshot,cdp,goto,visit,openDownload,localOnly,accessible});
+  await checks({evaluate,click,set,read,disabled,hidden,count,viewport,layout,keyboard,focus,active,download,chooseFile,waitFor,print,printPaper,screenshot,cdp,goto,visit,openDownload,localOnly,accessible});
   await localOnly();assert.ok(requested.includes('index.html'));
   if(process.env.BROWSER_EVIDENCE_DIR){const out=process.env.BROWSER_EVIDENCE_DIR;await mkdir(out);for(const [name,bytes] of captures){assert.match(name,/^[a-z0-9-]+\.(png|pdf)$/);await writeFile(join(out,name),bytes,{flag:'wx'});}}
   console.log('Synthetic real-browser checks passed: '+created.capabilities.browserVersion);
