@@ -99,4 +99,5 @@ Advisory v2 flags same-parameter AND across group branches (default Adobe catego
 ## Sprint 18 — help and worksheet for people without a Markdown viewer
 - [x] The preview includes the user guide as a page, built from `docs/USER-GUIDE.md`.
 - [x] The worksheet downloads as one printable page with no script. Tests compare its text with the Markdown version and try hostile names.
+- [x] Long site values no longer squeeze the column that testers write in. The browser check measures the printed layout.
 - [ ] A person still has to do the hands-on checks in [private beta readiness](docs/PRIVATE-BETA.md).

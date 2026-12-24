@@ -17,7 +17,7 @@ It does not read pages, count visitors, create Adobe audiences or support signal
 | Automated accessibility and phone-width checks | Engineering check done | axe-core in Chrome at desktop, 390 px and 320 px, in CI |
 | Second browser | Engineering check done | Main journey in Firefox at 600 px and wider, in CI |
 | Work is not lost by accident | Code review passed at `6b75693`. Hands-on check open | Separate undo for rules and site names, a question before a load discards unsaved work, and a warning before leaving. Phones may not show that warning. The page cannot see whether a download arrived, so the user confirms it. Closed pages cannot be recovered |
-| ChatGPT review of the final commit | Open | Every pull request in the stack reviewed, with findings fixed or listed |
+| ChatGPT review of the final commit | Open | The stack was accepted at `7098158` for owner-only synthetic review, not for a beta. The commit chosen for the beta needs its own review |
 | Manual keyboard, VoiceOver and NVDA pass | Open | A person, on the final combined version |
 | Manual Safari and 400% zoom check | Open | A person, on the final combined version |
 | Practitioner reads the worksheet | Open | Someone who builds Target audiences follows it and says where it is unclear |
@@ -38,7 +38,10 @@ One person does these on the final version, in Chrome, Safari and Firefox on a c
 4. **Undo and confirm.** Edit, load an example, undo, export and confirm. Then load two examples in a row. No question should appear.
 5. **The discard question.** Edit, load an example, edit it, and load another. Focus should start on "Keep my work". Tab should stay between the two buttons, Escape should keep everything, and focus should return to the control you used.
 6. **Site names.** Repeat checks 2 and 5 with site names.
-7. **The worksheet page.** Open it, tick a box and print it. Every column should be readable on paper.
+7. **The worksheet page.** Open the downloaded file, tick a box and print it on paper. Then repeat with every site name filled in with long values. Every column should be readable, with room to write in "Seen in Target".
+8. **Zoom.** Use the page, the guide and the worksheet at 200% and 400%. Nothing should be cut off or need sideways scrolling, except inside a table.
+9. **Screen reader.** Do tasks 2 and 4 from the user guide with VoiceOver and NVDA. Listen for the results, the discard question and the table headings.
+10. **Guide.** Open it from the page and go back. Your rules should still be there.
 
 ## Questions this beta should answer
 
