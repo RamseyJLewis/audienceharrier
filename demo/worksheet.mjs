@@ -3,6 +3,7 @@
 import {catalog,signalNames,parseDraft,compareValue,decide,evaluateDraft} from './core.mjs';
 import {analyzeDraft,describeCondition,describeDraft} from './audience-analysis.mjs';
 import {reviewMapping} from './mapping-review.mjs';
+import {renderMarkdown} from './markdown.mjs';
 import {emptyTerms,parseTerms,siteTerm,termSignals} from './site-terms.mjs';
 
 const conditionsOf=(node,path=[])=>node.kind==='condition'?[{...node,path:path.join('.')}]:node.children.flatMap((child,i)=>conditionsOf(child,[...path,i+1]));
@@ -130,4 +131,11 @@ export function buildWorksheet(value,termsValue=emptyTerms()){
  if(blockers.length)lines.push('**Do not sign off yet.**','',...blockers.map(b=>'- '+b),'','Then download a new worksheet.','');
  else lines.push('- [ ] Every test visitor got its expected result.','- [ ] Results for missing signals are recorded and acceptable.','- [ ] A person read every site name and value above and found no personal data. SignalHarrier catches obvious patterns only.','- [ ] No personal data, identifiers or production visitors were used.','');
  return lines.join('\n');
+}
+// The same worksheet as one self-contained page that opens and prints anywhere.
+// It has no script, and its policy blocks every request.
+const PAGE_STYLE='body{font:15px/1.55 "IBM Plex Sans",system-ui,sans-serif;color:#101820;background:#f1f5f9;margin:0}main{max-width:1000px;margin:auto;padding:32px 24px}h1{font-size:1.8rem;line-height:1.2}h2{font-size:1.25rem;margin-top:2em;border-top:1px solid #405663;padding-top:.8em}h1,h2,h3,p,li,td{overflow-wrap:anywhere}li{margin:4px 0}li:has(>label){list-style:none}.table{overflow-x:auto}.table:focus-visible{outline:2px solid #101820;outline-offset:2px}table{border-collapse:collapse;width:100%;font-size:13px;background:#fff}th,td{border:1px solid #405663;padding:6px 8px;text-align:left;vertical-align:top;min-width:70px}label{display:flex;gap:8px;align-items:flex-start}input{width:18px;height:18px;flex-shrink:0}@media print{@page{size:landscape;margin:12mm}body{background:#fff;font-size:12px}main{padding:0;max-width:none}.table{overflow:visible}table{font-size:10px}th,td{min-width:0}tr,li{break-inside:avoid}h2,h3{break-after:avoid}}';
+export function buildWorksheetPage(value,termsValue=emptyTerms()){
+ const {title,html}=renderMarkdown(buildWorksheet(value,termsValue)),safeTitle=title.replace(/[&<>]/g,c=>'&#'+c.charCodeAt(0)+';');
+ return '<!DOCTYPE html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; base-uri \'none\'; form-action \'none\'"><title>'+safeTitle+'</title><style>'+PAGE_STYLE+'</style></head><body><main>\n'+html+'\n</main></body></html>\n';
 }

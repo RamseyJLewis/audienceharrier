@@ -7,6 +7,7 @@ import { mkdtemp, readFile, rm, readdir, mkdir, writeFile } from 'node:fs/promis
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { once } from 'node:events';
+import { pathToFileURL } from 'node:url';
 import { buildPreview } from './build-preview.mjs';
 const MIME={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.json':'application/json; charset=utf-8','.png':'image/png'};
 const pause=ms=>new Promise(r=>setTimeout(r,ms));
@@ -65,6 +66,9 @@ export async function runBrowserChecks(checks){
   const evaluate=(script,...args)=>api('POST','/execute/sync',{script,args});
   const cdp=(cmd,params={})=>api('POST','/goog/cdp/execute',{cmd,params});
   const goto=()=>api('POST','/url',{url});
+  const visit=name=>api('POST','/url',{url:url+name});
+  // Opens a downloaded page the way a colleague would, from disk.
+  const openDownload=name=>api('POST','/url',{url:pathToFileURL(join(downloads,name)).href});
   const click=selector=>evaluate('const e=document.querySelector(arguments[0]); if(!e||e.disabled) throw new Error("Not actionable: "+arguments[0]); e.click();',selector);
   const set=(selector,value)=>evaluate('const e=document.querySelector(arguments[0]); if(!e) throw new Error("Missing "+arguments[0]); e.value=arguments[1]; e.dispatchEvent(new Event("input",{bubbles:true})); e.dispatchEvent(new Event("change",{bubbles:true}));',selector,String(value));
   const read=selector=>evaluate('return document.querySelector(arguments[0])?.textContent ?? null;',selector);
@@ -122,7 +126,7 @@ export async function runBrowserChecks(checks){
   await viewport(1280,900);await goto();
   assert.ok((await evaluate('return document.title')).includes('Harrier'));
   await layout(1280);
-  await checks({evaluate,click,set,read,disabled,hidden,count,viewport,layout,keyboard,focus,active,download,chooseFile,waitFor,print,screenshot,cdp,goto,localOnly,accessible});
+  await checks({evaluate,click,set,read,disabled,hidden,count,viewport,layout,keyboard,focus,active,download,chooseFile,waitFor,print,screenshot,cdp,goto,visit,openDownload,localOnly,accessible});
   await localOnly();assert.ok(requested.includes('index.html'));
   if(process.env.BROWSER_EVIDENCE_DIR){const out=process.env.BROWSER_EVIDENCE_DIR;await mkdir(out);for(const [name,bytes] of captures){assert.match(name,/^[a-z0-9-]+\.(png|pdf)$/);await writeFile(join(out,name),bytes,{flag:'wx'});}}
   console.log('Synthetic real-browser checks passed: '+created.capabilities.browserVersion);

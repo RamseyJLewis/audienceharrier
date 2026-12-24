@@ -98,5 +98,15 @@ await runBrowserChecks(async b=>{
  assert.match(await b.read('#outline'),/Visitor type is new/);assert.match(await b.read('#eligibility'),/Does not match because these fail/);
  await b.layout(390);await b.accessible('contradiction, mobile');await b.evaluate('document.querySelector("#outline").scrollIntoView()');await b.screenshot('audience-contradiction-mobile');
  await b.set('#name','');await b.click('#preview');assert.equal(await b.evaluate('return document.activeElement.id+document.querySelector("#name").getAttribute("aria-invalid")'),'nametrue');assert.equal(await b.disabled('#export'),true);assert.match(await b.read('#status'),/audience name/);await b.accessible('name error, mobile');
- console.log('Audience: keyboard validation, nested typed rule, unknown eligibility, invalidation, local download, build worksheet, reopening drafts, examples, undo, synthetic visitor, contradiction checks, focus recovery, questions before unsaved work is lost, mobile layout and automated accessibility checks.');
+ // The worksheet page and the guide work on their own, at phone width too.
+ await b.click('#loadExample');if(await asked())await b.click('#discardGo');await b.waitFor('#loadStatus',/Example loaded/);await b.click('#preview');
+ const page=await b.download('#worksheetPage','signalharrier-worksheet.html');assert.match(page,/^<!DOCTYPE html>/);
+ await b.openDownload('signalharrier-worksheet.html');await b.layout(390);await b.accessible('worksheet page, mobile');
+ assert.equal(await b.evaluate('return performance.getEntriesByType("resource").length'),0);
+ await b.viewport(1280,900);await b.accessible('worksheet page, desktop');await b.screenshot('worksheet-page');await b.print('worksheet-page');
+ await b.visit('guide.html');assert.equal(await b.read('h1'),'SignalHarrier user guide');await b.accessible('guide, desktop');await b.screenshot('guide-desktop');
+ await b.viewport(320,844,true);await b.layout(320);await b.accessible('guide, 320 px');
+ await b.evaluate('document.querySelector(".guide > p:last-child a").click()');await b.waitFor('h1',/^SignalHarrier$/);
+ assert.deepEqual(await b.evaluate('const a=document.querySelector(".lead a");return [a.getAttribute("href"),a.target,a.rel]'),['./guide.html','_blank','noopener']);
+ console.log('Audience: keyboard validation, nested typed rule, unknown eligibility, invalidation, local download, build worksheet, reopening drafts, examples, undo, synthetic visitor, contradiction checks, focus recovery, questions before unsaved work is lost, worksheet page, guide, mobile layout and automated accessibility checks.');
 });

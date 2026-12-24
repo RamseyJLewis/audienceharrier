@@ -95,3 +95,8 @@ Advisory v2 flags same-parameter AND across group branches (default Adobe catego
 - [x] The browser asks before closing the page with unsaved rules or site names. Rules and site names have separate undo steps, and the page asks before a load would discard unsaved work. A download counts as saved only once the user confirms it.
 - [x] [Private beta readiness](docs/PRIVATE-BETA.md) lists each gate with its evidence or the person who closes it, the questions to answer, and facilitator notes checked by a test.
 - [ ] Every human gate is open.
+
+## Sprint 18 — help and worksheet for people without a Markdown viewer
+- [x] The preview includes the user guide as a page, built from `docs/USER-GUIDE.md`.
+- [x] The worksheet downloads as one printable page with no script. Tests compare its text with the Markdown version and try hostile names.
+- [ ] A person still has to do the hands-on checks in [private beta readiness](docs/PRIVATE-BETA.md).

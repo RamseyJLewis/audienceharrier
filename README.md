@@ -18,7 +18,7 @@ You can:
 - See which rules contradict each other, match everything or change nothing.
 - Try synthetic visitors and see, rule by rule, why each one matches, does not match or is unknown.
 - Save a neutral draft and reopen it later.
-- Download a build worksheet with test visitors for the person who builds the audience by hand.
+- Download a build worksheet with test visitors, as a printable page or Markdown, for the person who builds the audience by hand.
 
 **Adobe Target compatibility is unverified.** Drafts are not Adobe import files, and the worksheet is a guide for human implementation and testing in your own tenant. No production integration or live signal capture is approved. The preview lists what is verified, advisory, proposed and not built; the source is [demo/capabilities.mjs](demo/capabilities.mjs).
 
@@ -31,7 +31,7 @@ node scripts/build-preview.mjs
 python3 -m http.server 8000 --bind 127.0.0.1 --directory dist-preview
 ```
 
-Open `http://127.0.0.1:8000/`. The build refuses to overwrite an existing `dist-preview` folder, so remove that folder before you rebuild. Then follow the [user guide](docs/USER-GUIDE.md).
+Open `http://127.0.0.1:8000/`. The build refuses to overwrite an existing `dist-preview` folder, so remove that folder before you rebuild. Then follow the [user guide](docs/USER-GUIDE.md), which the build also packages as `guide.html`.
 
 ## Tech stack
 
@@ -39,9 +39,9 @@ Open `http://127.0.0.1:8000/`. The build refuses to overwrite an existing `dist-
 |---|---|
 | Page | HTML, CSS and native JavaScript modules. No framework, bundler or runtime package |
 | Rule engine | Deterministic JavaScript with three-valued logic: match, no match or unknown. No AI |
-| Files | Versioned JSON for drafts (`harrier-audience-draft/2`) and site names (`harrier-site-terms/1`), Markdown for the worksheet |
+| Files | Versioned JSON for drafts (`harrier-audience-draft/2`) and site names (`harrier-site-terms/1`), HTML or Markdown for the worksheet |
 | Storage and network | None. The page may load only its own files, enforced by a content security policy. Nothing is saved in the browser |
-| Packaging | A Node.js script that copies an exact file list and writes SHA-256 checksums |
+| Packaging | A Node.js script that copies an exact file list, renders the user guide and writes SHA-256 checksums |
 | Checks | Node.js test runner, Chrome and Firefox through WebDriver, axe-core (the only installed package, for development) and GitHub Actions |
 
 Adobe Target is a subject of the mapping review, not part of the stack. There is no Adobe SDK, API client or credential here.

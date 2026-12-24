@@ -2,14 +2,14 @@ import {reviewMapping} from './mapping-review.mjs';
 import {analyzeDraft,describeDraft,summarizeOutcome} from './audience-analysis.mjs';
 import {capabilities,statusLabels} from './capabilities.mjs';
 import {MAX_DRAFT_BYTES,examples,readSavedFile} from './drafts.mjs';
-import {buildWorksheet,reviewWorksheet} from './worksheet.mjs';
+import {buildWorksheet,buildWorksheetPage,reviewWorksheet} from './worksheet.mjs';
 import {TERMS_SCHEMA,VALUE_LENGTH,parseTerms,termSignals} from './site-terms.mjs';
 import {createWorkHistory} from './work-history.mjs';
 import {PARAMETER_LENGTH} from './parameter-names.mjs';
 import {catalog,signalNames,operatorNames,createDraft,explainDraft,fixtures,LIMITS} from './core.mjs';
 const $=id=>document.getElementById(id);
 let draft=null,next=0;
-const invalidate=()=>{relabel();draft=null;$('export').disabled=true;$('worksheet').disabled=true;$('termsStatus').textContent='';$('testVisitors').textContent='';$('output').textContent='Validate after editing.';$('status').textContent='';$('eligibility').textContent='';$('trace').textContent='';$('mapping').textContent='';$('outline').replaceChildren();$('checks').replaceChildren();$('coverage').textContent='';tryVisitor();$('name').removeAttribute('aria-invalid');offerConfirmation();};
+const invalidate=()=>{relabel();draft=null;$('export').disabled=true;$('worksheet').disabled=$('worksheetPage').disabled=true;$('termsStatus').textContent='';$('testVisitors').textContent='';$('output').textContent='Validate after editing.';$('status').textContent='';$('eligibility').textContent='';$('trace').textContent='';$('mapping').textContent='';$('outline').replaceChildren();$('checks').replaceChildren();$('coverage').textContent='';tryVisitor();$('name').removeAttribute('aria-invalid');offerConfirmation();};
 // Number visible rules by the same paths that explanations and checks use.
 function relabel(){
  const root=$('rules').firstElementChild;if(!root)return;
@@ -163,7 +163,7 @@ $('preview').addEventListener('click',()=>{
  try{terms=readTerms();}catch(e){invalidate();$('termsPanel').open=true;$('termsStatus').textContent=e.message;$('status').textContent='Site names need attention. '+e.message;return;}
  try{
  draft=createDraft($('name').value,$('rules').firstElementChild.readNode());
- $('output').textContent=JSON.stringify(draft,null,2);$('status').textContent='Validated neutral audience draft; no Adobe compatibility claim.';$('export').disabled=false;$('worksheet').disabled=false;
+ $('output').textContent=JSON.stringify(draft,null,2);$('status').textContent='Validated neutral audience draft; no Adobe compatibility claim.';$('export').disabled=false;$('worksheet').disabled=$('worksheetPage').disabled=false;
  const evaluations=Object.entries(fixtures).map(([name,v])=>[name,explainDraft(draft,v)]);
  $('eligibility').textContent=evaluations.map(([name,result])=>name+': '+result.outcome+'\n  '+summarizeOutcome(result.tree)).join('\n');
  items($('outline'),describeDraft(draft).map(({path,depth,text})=>({text:(path==='root'?'':path+' · ')+text,depth})));
@@ -182,6 +182,7 @@ $('preview').addEventListener('click',()=>{
  }catch(e){invalidate();if(/audience name/.test(e.message)){$('name').setAttribute('aria-invalid','true');$('name').focus();}$('status').textContent=e.message;}});
 function download(text,type,filename){const url=URL.createObjectURL(new Blob([text],{type}));const a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 $('export').addEventListener('click',()=>{if(!draft)return;download(JSON.stringify(draft,null,2),'application/json','signalharrier-draft.json');work.prepare('rules',snapshot());offerConfirmation();$('status').textContent='Draft JSON export prepared. Check your downloads, then confirm that you have it. Until then it counts as unsaved.';});
+$('worksheetPage').addEventListener('click',()=>{if(!draft)return;download(buildWorksheetPage(draft,terms),'text/html','signalharrier-worksheet.html');$('status').textContent='Worksheet page prepared. Open it in a browser to read, tick off or print. Ticks are not saved.';});
 $('worksheet').addEventListener('click',()=>{if(!draft)return;download(buildWorksheet(draft,terms),'text/markdown','signalharrier-worksheet.md');$('status').textContent='Worksheet prepared. It is a manual guide, not an Adobe import file.';});
 group($('rules'),1);
 for(const kind of Object.keys(current))work.markSaved(kind,current[kind]());

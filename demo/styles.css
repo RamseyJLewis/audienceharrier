@@ -50,3 +50,8 @@ details pre{margin-top:10px}
 
 /* Ask before a load discards unsaved work. */
 dialog{background:var(--deep);color:var(--ice);border:1px solid var(--line-2);border-top:2px solid var(--signal);border-radius:5px;padding:24px;max-width:min(480px,calc(100vw - 32px))}dialog::backdrop{background:rgb(16 24 32/.8)}dialog h2,dialog p{margin-bottom:14px;overflow-wrap:anywhere}
+
+/* Links and the user guide page. */
+a{color:var(--glacier)}
+.guide{max-width:780px}.guide h1{margin-bottom:18px}.guide h2{margin:34px 0 10px}.guide p{margin:10px 0}.guide li{margin:8px 0;color:var(--mist)}.guide strong{color:var(--ice)}
+.guide .table{overflow-x:auto;margin:14px 0}.guide table{border-collapse:collapse;width:100%;font-size:14px}.guide th,.guide td{border:1px solid var(--line-2);padding:8px 10px;text-align:left;vertical-align:top;color:var(--mist)}.guide th{color:var(--ice)}

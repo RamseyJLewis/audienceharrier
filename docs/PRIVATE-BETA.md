@@ -28,6 +28,18 @@ Each gate closes on its own. Passing one does not imply another.
 
 **Not needed for this beta:** an Adobe sandbox, signal capture and custom signals. The first two each need separate approval from Ramsey.
 
+## Hands-on checks before anyone is invited
+
+One person does these on the final version, in Chrome, Safari and Firefox on a computer, and on one iPhone and one Android phone. Write down the browser, version and result.
+
+1. **Leaving.** Change the audience name by typing, then reload. On a computer the browser should ask first. On a phone it may not. The question is best effort: once a page is closed, nothing can be recovered.
+2. **Confirming a draft.** Export, and do not confirm. Reloading should still ask. Cancel, confirm the file, and reload. It should not ask.
+3. **Confirming after an edit.** Export, then change a rule. "I have the draft file" should disappear. Change the rule back, and it should return.
+4. **Undo and confirm.** Edit, load an example, undo, export and confirm. Then load two examples in a row. No question should appear.
+5. **The discard question.** Edit, load an example, edit it, and load another. Focus should start on "Keep my work". Tab should stay between the two buttons, Escape should keep everything, and focus should return to the control you used.
+6. **Site names.** Repeat checks 2 and 5 with site names.
+7. **The worksheet page.** Open it, tick a box and print it. Every column should be readable on paper.
+
 ## Questions this beta should answer
 
 1. Can people say in their own words who an audience includes and what "unknown" means?
