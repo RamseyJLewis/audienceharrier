@@ -112,7 +112,7 @@ Advisory v2 flags same-parameter AND across group branches (default Adobe catego
 - [x] Undo rebuilds unfinished rules exactly. Before, an empty group that came after all 12 conditions was dropped, while the page said the rules were restored. A browser test covers undo and return at the limits.
 
 ## Sprint 21 — fewer checks for a person
-- [x] The main journey also runs in Safari on a Mac and in Safari on a simulated iPhone, in CI.
+- [x] The main journey also runs in Safari on a Mac, in CI.
 - [x] Tester task 2 runs with real key presses only, in Chrome and Firefox. It found that focus stayed on "Add condition" and "Add group", after the new rule, so a keyboard had to go backwards. New rules now take focus.
 - [x] Chrome's accessibility tree is checked for names, table headings, announcements and the discard question. Messages about loading were hidden while empty, which can stop a screen reader from announcing them. They now stay available.
 - [x] [Hands-on checks](docs/HANDS-ON-CHECKS.md) holds what is left for a person and the questions for an Adobe Target practitioner.

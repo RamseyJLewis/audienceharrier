@@ -16,7 +16,7 @@ It does not read pages, count visitors, create Adobe audiences or support signal
 | Drafts, worksheet and page never claim Adobe compatibility | Engineering check done | Tests in CI. [Mapping review](ADOBE-MAPPING-REVIEW.md) stays advisory |
 | Automated accessibility, zoom and phone-width checks | Engineering check done | axe-core in Chrome at desktop, 640 px, 390 px and 320 px, in CI |
 | Printed worksheet | Engineering check done. Paper open | Tables rebuilt from PDFs on A4 and US Letter, in CI. Not how it looks on paper |
-| Other browsers | Engineering check done | Main journey in Firefox and in Safari on a Mac at 600 px and wider, and in Safari on a simulated iPhone, in CI |
+| Other browsers | Engineering check done | Main journey in Firefox and in Safari on a Mac at 600 px and wider, in CI |
 | Keyboard | Engineering check done. A person's judgment open | Tester task 2 from a fresh page with real key presses only, in Chrome and Firefox, in CI |
 | Screen reader | Input checked. Listening open | Names, roles, table headings and announcements that Chrome hands over, in CI |
 | Work is not lost by accident | Code review passed at `6b75693`. Checked in Chrome and Firefox in CI. Safari and phones open | Separate undo for rules and site names, a question before a load discards unsaved work, and a warning before leaving. Phones may not show that warning. The page cannot see whether a download arrived, so the user confirms it. Closed pages cannot be recovered |
@@ -41,7 +41,7 @@ CI runs these on the built preview for every change, in desktop Chrome and, wher
 - In the discard question, Tab reaches both answers and not the page behind, Escape keeps everything, and focus returns to the button used.
 - The page, guide and worksheet fit at 640 px and 320 px with no axe-core problems. Those widths stand in for 200% and 400% zoom of a 1280 px window. The browser's own zoom is not tested.
 - A worksheet with all five signals and long site values, saved as A4 and US Letter PDFs in both directions, has every row once and in order, each text inside its own cell, all text and borders inside the margins, and an empty "Seen in Target" cell at least 26 mm wide.
-- The main journey works in Firefox, in Safari on a Mac and in Safari on a simulated iPhone: results, exports, reopening, undo, the discard question and the worksheet. In Safari, the check hands the page a file instead of choosing one. On the simulated iPhone, it reads the prepared file instead of saving it.
+- The main journey works in Firefox and in Safari on a Mac: results, exports, reopening, undo, the discard question and the worksheet. In Safari, the check hands the page a file instead of choosing one.
 - Tester task 2 can be finished with the keyboard alone, always moving forward, with focus visible at every step (Chrome and Firefox).
 - Chrome gives screen readers a name for every control, group and checklist box, the column names of every worksheet table, and the full discard question.
 
@@ -49,7 +49,7 @@ A browser's question on leaving is best effort. Once a page is closed, nothing c
 
 ### Still needs a person
 
-[Hands-on checks](HANDS-ON-CHECKS.md) lists what no automated check can show. A simulated iPhone is not a phone, and no simulated Android phone is checked.
+[Hands-on checks](HANDS-ON-CHECKS.md) lists what no automated check can show. Phones are not checked automatically beyond their screen width.
 
 ## Questions this beta should answer
 
