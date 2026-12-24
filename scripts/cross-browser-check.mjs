@@ -35,7 +35,15 @@ await withBrowser(browser, {}, async ({ url, downloads, command, at, run, open, 
 
   await open();
   await pick('signal-2', 'visitorType'); await pick('value-2', 'returning');
-  if (browser === 'iphone') await click('#preview');
+  if (browser === 'iphone') {
+    // Temporary: find out what a tap reaches.
+    await run('window.seen=[];for(const t of ["touchstart","touchend","mousedown","click"])document.addEventListener(t,e=>seen.push([t,e.target.id||e.target.tagName,Math.round(e.clientY??-1),Math.round(scrollY)]),true)');
+    const state = () => run('const r=document.querySelector("#preview").getBoundingClientRect(),h=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return JSON.stringify({seen,rect:[r.x,r.y,r.width,r.height].map(Math.round),view:[innerWidth,innerHeight,visualViewport.height,visualViewport.scale],scrollY,hit:h?.id||h?.tagName,status:document.querySelector("#status").textContent,name:document.querySelector("#eligibility").textContent.slice(0,60)})');
+    console.log('before', await state());
+    await click('#preview'); for (const ms of [0, 1000, 4000]) { await new Promise(r => setTimeout(r, ms)); console.log('after', ms, await state()); }
+    if (!(await text('#eligibility'))) { await click('#preview'); await new Promise(r => setTimeout(r, 3000)); console.log('second tap', await state()); }
+    if (!(await text('#eligibility'))) { await run('document.querySelector("#preview").click()'); console.log('script click', await state()); }
+  }
   else {
     // Keyboard only: move through the first controls, then validate. Safari's Tab key skips
     // buttons unless a setting is on, and Option+Tab reaches them.
