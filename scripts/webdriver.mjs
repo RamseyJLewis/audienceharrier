@@ -86,8 +86,8 @@ export async function withBrowser(browser, capabilities, checks) {
     for (let i = 0; ; i++) {
       if (failed) throw failed;
       if (await command('GET', '/status').then(status => status.ready, () => false)) break;
-      if (i > 100) throw Error(`The ${browser} driver did not start`);
-      await pause(100);
+      if (i > 240) throw Error(`The ${browser} driver did not start`); // At least a minute: a Mac that just started a simulator is slow.
+      await pause(250);
     }
     const created = await command('POST', '/session', { capabilities: { alwaysMatch: { browserName, ...options(downloads), ...capabilities } } }, 240_000); // A simulator has to start first.
     session = '/session/' + created.sessionId;
