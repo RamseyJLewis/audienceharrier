@@ -1,0 +1,142 @@
+{
+ "schema": "harrier-signal-scenarios/1",
+ "source": "synthetic-fixture",
+ "note": "Hand-written synthetic data. No value was captured from a site, visitor or vendor account.",
+ "scenarios": [
+  {
+   "id": "returning-desktop",
+   "name": "Returning desktop visitors",
+   "purpose": "Signals arrive one at a time, as they might while a page loads.",
+   "tree": {
+    "kind": "group",
+    "logic": "AND",
+    "children": [
+     {"kind": "condition", "signal": "visitorType", "operator": "equals", "value": "returning"},
+     {"kind": "condition", "signal": "deviceType", "operator": "equals", "value": "desktop"}
+    ]
+   },
+   "steps": [
+    {"note": "Nothing known yet", "signals": {}, "expect": "unknown"},
+    {"note": "One of two signals known", "signals": {"visitorType": "returning"}, "expect": "unknown"},
+    {"note": "Both signals satisfy the rule", "signals": {"visitorType": "returning", "deviceType": "desktop"}, "expect": "match"},
+    {"note": "One failing signal decides an AND rule early", "signals": {"deviceType": "mobile"}, "expect": "no-match"}
+   ]
+  },
+  {
+   "id": "exclude-checkout",
+   "name": "Everyone except checkout",
+   "purpose": "A missing page type must not count as “not checkout”.",
+   "tree": {"kind": "group", "logic": "AND", "children": [{"kind": "condition", "signal": "pageType", "operator": "not_equals", "value": "checkout"}]},
+   "steps": [
+    {"note": "Page type missing", "signals": {"deviceType": "desktop"}, "expect": "unknown"},
+    {"note": "Product page", "signals": {"pageType": "product"}, "expect": "match"},
+    {"note": "Checkout page", "signals": {"pageType": "checkout"}, "expect": "no-match"}
+   ]
+  },
+  {
+   "id": "cart-range",
+   "name": "Cart of one to three items",
+   "purpose": "Both boundaries are inclusive.",
+   "tree": {
+    "kind": "group",
+    "logic": "AND",
+    "children": [
+     {"kind": "condition", "signal": "cartItems", "operator": "at_least", "value": 1},
+     {"kind": "condition", "signal": "cartItems", "operator": "at_most", "value": 3}
+    ]
+   },
+   "steps": [
+    {"note": "Below the range", "signals": {"cartItems": 0}, "expect": "no-match"},
+    {"note": "Lower boundary", "signals": {"cartItems": 1}, "expect": "match"},
+    {"note": "Upper boundary", "signals": {"cartItems": 3}, "expect": "match"},
+    {"note": "Above the range", "signals": {"cartItems": 4}, "expect": "no-match"},
+    {"note": "Zero is a value, but absence is not zero", "signals": {}, "expect": "unknown"}
+   ]
+  },
+  {
+   "id": "engaged-or-returning",
+   "name": "Returning visitors or shoppers with two or more items",
+   "purpose": "One matching branch decides an OR rule despite missing signals.",
+   "tree": {
+    "kind": "group",
+    "logic": "OR",
+    "children": [
+     {"kind": "condition", "signal": "visitorType", "operator": "equals", "value": "returning"},
+     {"kind": "condition", "signal": "cartItems", "operator": "at_least", "value": 2}
+    ]
+   },
+   "steps": [
+    {"note": "First branch matches, second missing", "signals": {"visitorType": "returning"}, "expect": "match"},
+    {"note": "First branch fails, second missing", "signals": {"visitorType": "new"}, "expect": "unknown"},
+    {"note": "Both branches fail", "signals": {"visitorType": "new", "cartItems": 1}, "expect": "no-match"},
+    {"note": "Item added to cart", "signals": {"visitorType": "new", "cartItems": 2}, "expect": "match"}
+   ]
+  },
+  {
+   "id": "nested-precedence",
+   "name": "English product pages, on mobile or tablet",
+   "purpose": "Flattening the nested OR would change this result.",
+   "tree": {
+    "kind": "group",
+    "logic": "AND",
+    "children": [
+     {"kind": "condition", "signal": "pageType", "operator": "equals", "value": "product"},
+     {
+      "kind": "group",
+      "logic": "OR",
+      "children": [
+       {"kind": "condition", "signal": "deviceType", "operator": "equals", "value": "mobile"},
+       {"kind": "condition", "signal": "deviceType", "operator": "equals", "value": "tablet"}
+      ]
+     },
+     {
+      "kind": "group",
+      "logic": "OR",
+      "children": [
+       {"kind": "condition", "signal": "locale", "operator": "equals", "value": "en-US"},
+       {"kind": "condition", "signal": "locale", "operator": "equals", "value": "en-GB"}
+      ]
+     }
+    ]
+   },
+   "steps": [
+    {"note": "All three parts match", "signals": {"pageType": "product", "deviceType": "tablet", "locale": "en-GB"}, "expect": "match"},
+    {"note": "Mobile alone is not enough", "signals": {"pageType": "homepage", "deviceType": "mobile", "locale": "en-US"}, "expect": "no-match"},
+    {"note": "Desktop fails the device group", "signals": {"pageType": "product", "deviceType": "desktop", "locale": "en-US"}, "expect": "no-match"},
+    {"note": "Locale missing", "signals": {"pageType": "product", "deviceType": "mobile"}, "expect": "unknown"},
+    {"note": "A known failure outweighs a missing locale", "signals": {"pageType": "product", "deviceType": "desktop"}, "expect": "no-match"}
+   ]
+  },
+  {
+   "id": "contradiction",
+   "name": "Impossible audience",
+   "purpose": "With a missing signal the engine says unknown, because it checks conditions one by one. Audience checks report the contradiction.",
+   "tree": {
+    "kind": "group",
+    "logic": "AND",
+    "children": [
+     {"kind": "condition", "signal": "visitorType", "operator": "equals", "value": "new"},
+     {"kind": "condition", "signal": "visitorType", "operator": "equals", "value": "returning"}
+    ]
+   },
+   "steps": [
+    {"note": "New visitor", "signals": {"visitorType": "new"}, "expect": "no-match"},
+    {"note": "Returning visitor", "signals": {"visitorType": "returning"}, "expect": "no-match"},
+    {"note": "Visitor type missing", "signals": {}, "expect": "unknown"}
+   ]
+  }
+ ],
+ "rejectedSignals": [
+  {"reason": "identifier field", "signals": {"pageType": "product", "ecid": "synthetic-id"}},
+  {"reason": "cookie field", "signals": {"cookie": "synthetic=1"}},
+  {"reason": "raw URL field", "signals": {"url": "https://example.invalid/?email=synthetic"}},
+  {"reason": "unlisted value", "signals": {"pageType": "account"}},
+  {"reason": "letter case differs from the catalog", "signals": {"deviceType": "Mobile"}},
+  {"reason": "number sent as text", "signals": {"cartItems": "2"}},
+  {"reason": "number outside the range", "signals": {"cartItems": 6}},
+  {"reason": "fractional number", "signals": {"cartItems": 1.5}},
+  {"reason": "negative number", "signals": {"cartItems": -1}},
+  {"reason": "null instead of a missing field", "signals": {"locale": null}},
+  {"reason": "list instead of one value", "signals": {"locale": ["en-US"]}}
+ ]
+}
