@@ -90,8 +90,9 @@ await runBrowserChecks(async b=>{
  // Every panel open, with nested rules and results, at each width.
  const sections=open=>b.evaluate('document.querySelectorAll("details").forEach(d=>{d.open=arguments[0];})',open);
  await sections(true);await b.accessible('results, desktop');
- // A 1280 px window at 200% zoom has 640 px of room, and at 400% it has 320 px.
- await b.viewport(640,450);await b.layout(640);await b.accessible('results, 200% zoom');
+ // Stands in for a 1280 px window at 200% and 400% zoom, which leave 640 px and 320 px of
+ // room. It checks reflow, not the browser's own zoom.
+ await b.viewport(640,450);await b.layout(640);await b.accessible('results, 640 px');
  await b.viewport(320,844,true);await b.layout(320);await b.accessible('results, 320 px');
  await b.viewport(390,844,true);await b.layout(390);await b.accessible('results, mobile');
  await sections(false);await b.screenshot('audience-mobile');
@@ -124,19 +125,19 @@ await runBrowserChecks(async b=>{
  await b.download('#worksheetPage','signalharrier-worksheet.html');
  await b.download('#saveTerms','signalharrier-site-names.json');await b.click('#confirmTerms');assert.equal(await warns(),false);
  await b.openDownload('signalharrier-worksheet.html');
- const rows=await b.evaluate('return [...document.querySelectorAll("tr")].map(r=>[...r.cells].map(c=>c.textContent))');
- assert.equal(rows.filter(r=>r.length===9).length,8);
+ const tables=await b.evaluate('return [...document.querySelectorAll("table")].map(t=>[...t.rows].map(r=>[...r.cells].map(c=>c.textContent)))');
+ assert.deepEqual(tables.map(t=>[t.length,t[0].length]),[[7,7],[8,9],[6,8]]);
  for(const paper of ['A4','Letter'])for(const landscape of [true,false]){
   // Chrome follows the page's landscape setting, so clear it to print like a browser that does not.
   if(!landscape)await b.evaluate('const s=document.createElement("style");s.id="portrait";s.textContent="@page{size:auto}";document.head.append(s)');
   const pdf=await b.printPaper(PAPER[paper],landscape,'worksheet-'+paper.toLowerCase()+(landscape?'-landscape':'-portrait'));
-  assert.ok(await checkPrintedWorksheet(pdf,{paper,landscape,rows})<=8);
+  assert.ok(await checkPrintedWorksheet(pdf,{paper,landscape,tables})<=8);
   await b.evaluate('document.querySelector("#portrait")?.remove()');
  }
- await b.viewport(320,844,true);await b.layout(320);await b.viewport(640,450);await b.layout(640);await b.accessible('widest worksheet, 200% zoom');await b.viewport(1280,900);
+ await b.viewport(320,844,true);await b.layout(320);await b.accessible('widest worksheet, 320 px');await b.viewport(640,450);await b.layout(640);await b.accessible('widest worksheet, 640 px');await b.viewport(1280,900);
  await b.visit('guide.html');assert.equal(await b.read('h1'),'SignalHarrier user guide');await b.accessible('guide, desktop');await b.screenshot('guide-desktop');
  await b.viewport(320,844,true);await b.layout(320);await b.accessible('guide, 320 px');
- await b.viewport(640,450);await b.layout(640);await b.accessible('guide, 200% zoom');
+ await b.viewport(640,450);await b.layout(640);await b.accessible('guide, 640 px');
  await b.evaluate('document.querySelector(".guide > p:last-child a").click()');await b.waitFor('h1',/^SignalHarrier$/);
  assert.deepEqual(await b.evaluate('const a=document.querySelector(".lead a");return [a.getAttribute("href"),a.target,a.rel]'),['./guide.html','_blank','noopener']);
  console.log('Audience: keyboard validation, nested typed rule, unknown eligibility, invalidation, local download, build worksheet, reopening drafts, examples, undo, synthetic visitor, contradiction checks, focus recovery, questions before unsaved work is lost, worksheet page, guide, mobile layout and automated accessibility checks.');

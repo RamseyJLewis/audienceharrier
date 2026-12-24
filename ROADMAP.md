@@ -103,7 +103,7 @@ Advisory v2 flags same-parameter AND across group branches (default Adobe catego
 - [ ] A person still has to do the hands-on checks in [private beta readiness](docs/PRIVATE-BETA.md).
 
 ## Sprint 19 — automate the beta checks that a browser can do
-- [x] The worksheet is printed as A4 and US Letter PDFs with all five signals and long values, and the text is read back to check margins, whole rows and writing room.
+- [x] The worksheet is printed as A4 and US Letter PDFs with all five signals and long values, and the tables are rebuilt from the borders and text to check rows, cells, margins and writing room.
 - [x] Chrome and Firefox are checked for their real question before unsaved work is lost.
-- [x] Focus in the discard question, confirmation after edits, and 200% and 400% zoom widths are checked.
+- [x] Focus in the discard question, confirmation after edits, and the widths that stand in for 200% and 400% zoom are checked.
 - [ ] Safari, phones, paper and screen readers need a person.
