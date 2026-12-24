@@ -9,8 +9,13 @@ import { withBrowser } from './webdriver.mjs';
 const browser = process.argv[2];
 assert.ok(['firefox', 'safari', 'iphone'].includes(browser), 'Choose firefox, safari or iphone');
 const TAB = '\uE004', OPTION = '\uE00A', ENTER = '\uE007';
-await withBrowser(browser, {}, async ({ url, downloads, command, at, run, open, serve, wait, click, choose, text, count, active, press, send, until, download, version }) => {
+await withBrowser(browser, {}, async ({ url, downloads, command, at, run, open, serve, wait, click: tap, choose, text, count, active, press, send, until, download, version }) => {
   const screenshots = new Map(), capture = async name => screenshots.set(name, Buffer.from(await command('GET', at('/screenshot')), 'base64'));
+  // Taps from Safari's driver do not reach a page on the simulator: it received no touch or
+  // mouse event at all. Check that nothing covers the control, then click it from a script.
+  const click = browser !== 'iphone' ? tap : selector => run(`const e = document.querySelector(arguments[0]); e.scrollIntoView({ block: 'center' });
+    const r = e.getBoundingClientRect(), hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+    if (e.disabled || !e.contains(hit)) throw Error('Cannot be tapped: ' + arguments[0]); e.click();`, selector);
   // Safari's driver cannot pick an option inside a list, so set the value as the list would.
   const pick = browser === 'firefox' ? choose
     : (id, value) => run('const s = document.getElementById(arguments[0]); s.value = arguments[1]; s.dispatchEvent(new Event("change", { bubbles: true })); if (s.value !== arguments[1]) throw Error("No such option")', id, value);
@@ -35,15 +40,7 @@ await withBrowser(browser, {}, async ({ url, downloads, command, at, run, open, 
 
   await open();
   await pick('signal-2', 'visitorType'); await pick('value-2', 'returning');
-  if (browser === 'iphone') {
-    // Temporary: find out what a tap reaches.
-    await run('window.seen=[];for(const t of ["touchstart","touchend","mousedown","click"])document.addEventListener(t,e=>seen.push([t,e.target.id||e.target.tagName,Math.round(e.clientY??-1),Math.round(scrollY)]),true)');
-    const state = () => run('const r=document.querySelector("#preview").getBoundingClientRect(),h=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return JSON.stringify({seen,rect:[r.x,r.y,r.width,r.height].map(Math.round),view:[innerWidth,innerHeight,visualViewport.height,visualViewport.scale],scrollY,hit:h?.id||h?.tagName,status:document.querySelector("#status").textContent,name:document.querySelector("#eligibility").textContent.slice(0,60)})');
-    console.log('before', await state());
-    await click('#preview'); for (const ms of [0, 1000, 4000]) { await new Promise(r => setTimeout(r, ms)); console.log('after', ms, await state()); }
-    if (!(await text('#eligibility'))) { await click('#preview'); await new Promise(r => setTimeout(r, 3000)); console.log('second tap', await state()); }
-    if (!(await text('#eligibility'))) { await run('document.querySelector("#preview").click()'); console.log('script click', await state()); }
-  }
+  if (browser === 'iphone') await click('#preview');
   else {
     // Keyboard only: move through the first controls, then validate. Safari's Tab key skips
     // buttons unless a setting is on, and Option+Tab reaches them.
@@ -89,5 +86,5 @@ await withBrowser(browser, {}, async ({ url, downloads, command, at, run, open, 
     await mkdir(process.env.BROWSER_EVIDENCE_DIR, { recursive: true });
     for (const [name, bytes] of screenshots) await writeFile(join(process.env.BROWSER_EVIDENCE_DIR, `audience-${browser}-${name}.png`), bytes, { flag: 'wx' });
   }
-  console.log(`${browser} ${version}: ${browser === 'iphone' ? '' : 'keyboard validation, '}synthetic visitor, ${browser === 'iphone' ? 'file contents' : 'exports'}, contradiction, reopening, undo, discard question, worksheet and narrow layout passed.${browser === 'firefox' ? '' : ' Not checked: choosing a real file and printing' + (browser === 'iphone' ? ', saving a file and touch.' : '.')}`);
+  console.log(`${browser} ${version}: ${browser === 'iphone' ? '' : 'keyboard validation, '}synthetic visitor, ${browser === 'iphone' ? 'file contents' : 'exports'}, contradiction, reopening, undo, discard question, worksheet and narrow layout passed.${browser === 'firefox' ? '' : ' Not checked: choosing a real file and printing' + (browser === 'iphone' ? ', saving a file and real taps.' : '.')}`);
 });
