@@ -52,7 +52,7 @@ const BROWSERS = {
   // Safari always saves to the user's Downloads folder, so run it on a fresh CI machine only.
   safari: { driver: () => 'safaridriver', args: port => ['--port', String(port)], options: () => ({}), downloads: join(homedir(), 'Downloads') },
   // The simulator runs the real iOS Safari, but it is not a phone: no touch screen and no Files app.
-  iphone: { name: 'safari', driver: () => 'safaridriver', args: port => ['--port', String(port)], options: () => ({ platformName: 'iOS', 'safari:useSimulator': true, 'safari:deviceType': 'iPhone' }) },
+  iphone: { name: 'safari', driver: () => 'safaridriver', args: port => ['--port', String(port)], options: () => ({ platformName: 'iOS', 'safari:useSimulator': true, 'safari:deviceType': 'iPhone', ...(process.env.SIMULATOR_UDID ? { 'safari:deviceUDID': process.env.SIMULATOR_UDID } : {}) }) },
 };
 
 export async function withBrowser(browser, capabilities, checks) {
