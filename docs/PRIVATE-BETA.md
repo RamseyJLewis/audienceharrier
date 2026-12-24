@@ -41,7 +41,7 @@ CI runs these on the built preview for every change, in desktop Chrome and, wher
 - In the discard question, Tab reaches both answers and not the page behind, Escape keeps everything, and focus returns to the button used.
 - The page, guide and worksheet fit at 640 px and 320 px with no axe-core problems. Those widths stand in for 200% and 400% zoom of a 1280 px window. The browser's own zoom is not tested.
 - A worksheet with all five signals and long site values, saved as A4 and US Letter PDFs in both directions, has every row once and in order, each text inside its own cell, all text and borders inside the margins, and an empty "Seen in Target" cell at least 26 mm wide.
-- The main journey works in Firefox, in Safari on a Mac and in Safari on a simulated iPhone: results, exports, reopening, undo, the discard question and the worksheet. In Safari, the check hands the page a file instead of choosing one. On the simulated iPhone, it reads the prepared file instead of saving it.
+- The main journey works in Firefox, in Safari on a Mac and in Safari on a simulated iPhone: results, exports, reopening, undo, the discard question and the worksheet. In Safari, the check hands the page a file instead of choosing one. On the simulated iPhone, it reads the prepared file instead of saving it, and clicks from a script because simulated taps do not reach the page.
 - Tester task 2 can be finished with the keyboard alone, always moving forward, with focus visible at every step (Chrome and Firefox).
 - Chrome gives screen readers a name for every control, group and checklist box, the column names of every worksheet table, and the full discard question.
 
