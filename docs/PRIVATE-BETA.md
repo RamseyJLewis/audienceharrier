@@ -23,6 +23,7 @@ It does not read pages, count visitors, create Adobe audiences or support signal
 | ChatGPT review of the final commit | Open | `06e4a4e` was reviewed and merged as source code only. The commit chosen for the beta needs its own review |
 | Hands-on checks | Open | Ramsey, with [the short list](HANDS-ON-CHECKS.md), on the version chosen for the beta |
 | Practitioner reads the worksheet | Open | Someone who builds Target audiences answers [these questions](HANDS-ON-CHECKS.md#for-an-adobe-target-practitioner) |
+| Review copy for people | Engineering check done | Pages that open from disk, built from one commit and compared with the packaged preview in Chrome and Firefox, in CI |
 | Private deployment | Open | Ramsey approves the exact commit and address |
 | Feedback route and invitations | Open | Ramsey decides, using the Harrier CX beta kit |
 

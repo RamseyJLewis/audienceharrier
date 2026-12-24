@@ -35,6 +35,8 @@ jobs:
         run: node scripts/leave-check.mjs chrome firefox
       - name: Build an audience by keyboard only in Chrome and Firefox
         run: node scripts/keyboard-check.mjs chrome firefox
+      - name: Open the review copy from disk in Chrome and Firefox
+        run: node scripts/review-check.mjs chrome firefox
       - name: Retain synthetic browser review evidence
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
