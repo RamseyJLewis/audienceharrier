@@ -107,3 +107,6 @@ Advisory v2 flags same-parameter AND across group branches (default Adobe catego
 - [x] Chrome and Firefox are checked for their real question before unsaved work is lost.
 - [x] Focus in the discard question, confirmation after edits, and the widths that stand in for 200% and 400% zoom are checked.
 - [ ] Safari, phones, paper and screen readers need a person.
+
+## Sprint 20 — combined review before the source merge
+- [x] Undo rebuilds unfinished rules exactly. Before, an empty group that came after all 12 conditions was dropped, while the page said the rules were restored. A browser test covers undo and return at the limits.

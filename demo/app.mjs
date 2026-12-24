@@ -30,8 +30,10 @@ function field(label,id,entries){const box=document.createElement('div'),l=docum
 function setOptions(select,entries){select.replaceChildren();for(const [value,text] of entries){const o=document.createElement('option');o.value=String(value);o.textContent=text;select.append(o);}}
 function count(kind){return $('rules').querySelectorAll('[data-kind="'+kind+'"]').length;}
 function button(label,action,kind=''){const b=document.createElement('button');b.type='button';b.textContent=label;b.className=kind;b.addEventListener('click',action);return b;}
+// The limits apply when someone adds a rule. Rules passed as `node` were already within them:
+// they come from a checked draft or from this page, and undo must rebuild every one.
 function condition(container,node=null){
- if(count('condition')>=LIMITS.conditions){$('status').textContent='Maximum 12 conditions.';return;}
+ if(!node&&count('condition')>=LIMITS.conditions){$('status').textContent='Maximum 12 conditions.';return;}
  const id=++next,row=document.createElement('div');row.className='rule';row.dataset.kind='condition';row.setAttribute('role','group');
  const a=field('Signal','signal-'+id,Object.entries(signalNames)),b=field('Operator','operator-'+id,[]),v=field('Value','value-'+id,[]);
  function refresh(){const entry=catalog[a.s.value];setOptions(b.s,entry.operators.map(x=>[x,operatorNames[x]]));setOptions(v.s,entry.values.map(x=>[x,String(x)]));invalidate();}
@@ -44,7 +46,7 @@ function condition(container,node=null){
  if(node){b.s.value=node.operator;v.s.value=String(node.value);}
 }
 function group(container,depth,node=null){
- if(depth>LIMITS.depth||count('group')>=LIMITS.groups||count('condition')>=LIMITS.conditions){$('status').textContent='Group depth or count limit reached.';return;}
+ if(!node&&(depth>LIMITS.depth||count('group')>=LIMITS.groups||count('condition')>=LIMITS.conditions)){$('status').textContent='Group depth or count limit reached.';return;}
  const id=++next,el=document.createElement('fieldset');el.className='rule-group';el.dataset.kind='group';
  const legend=document.createElement('legend');
  const logic=field('Match logic','logic-'+id,[['AND','All conditions (AND)'],['OR','Any condition (OR)']]);

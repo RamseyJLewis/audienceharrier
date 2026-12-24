@@ -140,5 +140,38 @@ await runBrowserChecks(async b=>{
  await b.viewport(640,450);await b.layout(640);await b.accessible('guide, 640 px');
  await b.evaluate('document.querySelector(".guide > p:last-child a").click()');await b.waitFor('h1',/^SignalHarrier$/);
  assert.deepEqual(await b.evaluate('const a=document.querySelector(".lead a");return [a.getAttribute("href"),a.target,a.rel]'),['./guide.html','_blank','noopener']);
+ // Undo rebuilds typed rules exactly, even unfinished ones that are already at the limits:
+ // here an empty group comes after all 12 conditions, and all 6 groups are used.
+ await b.visit('index.html');await b.viewport(1280,900);
+ const rules=()=>b.evaluate(`const read=e=>e.dataset.kind==='group'
+  ?{logic:e.querySelector(':scope > div > select').value,children:[...e.querySelector(':scope > .group-children').children].map(read)}
+  :[...e.querySelectorAll('select')].map(s=>s.value);
+  return {name:document.querySelector('#name').value,tree:read(document.querySelector('#rules').firstElementChild)};`);
+ const groupButton=(index,label)=>b.evaluate(`const g=document.querySelectorAll('#rules [data-kind="group"]')[arguments[0]];
+  [...g.querySelectorAll(':scope > .actions button')].find(x=>x.textContent===arguments[1]).click();`,index,label);
+ const emptyGroup=index=>b.evaluate(`document.querySelectorAll('#rules [data-kind="group"]')[arguments[0]].querySelector(':scope > .group-children .danger').click()`,index);
+ const add=async(index,label,times=1)=>{for(let i=0;i<times;i++)await groupButton(index,label);};
+ await add(0,'Add group',5);for(let i=2;i<=5;i++)await emptyGroup(i);
+ await add(1,'Add condition',10);
+ await b.evaluate(`const set=(e,v)=>{e.value=v;e.dispatchEvent(new Event('change'));};
+  const [first,second]=document.querySelectorAll('#rules .rule');
+  const pick=(row,values)=>row.querySelectorAll('select').forEach((s,i)=>set(s,values[i]));
+  pick(first,['cartItems','at_most','4']);pick(second,['locale','not_equals','pt-BR']);
+  set(document.querySelectorAll('#rules [data-kind="group"]')[5].querySelector('select'),'OR');`);
+ await b.set('#name','  Unfinished rules ');
+ const unfinished=await rules();
+ assert.deepEqual(unfinished.tree.children.map(x=>x.children?.length??'condition'),['condition',11,0,0,0,0]);
+ assert.deepEqual(unfinished.tree.children[0],['cartItems','at_most','4']);assert.equal(unfinished.tree.children[5].logic,'OR');
+ await b.click('#loadExample');assert.equal(await b.read('#loadStatus'),'Example loaded. Validate it to see the results.');const example=await rules();
+ for(let i=0;i<2;i++){
+  await b.click('#undo');assert.deepEqual(await rules(),unfinished);assert.match(await b.read('#loadStatus'),/^Previous rules restored/);assert.equal(await b.read('#status'),'');
+  await b.click('#undo');assert.deepEqual(await rules(),example);
+ }
+ // The limits still hold for whoever goes on editing the restored rules, and an empty
+ // group is still refused as a draft.
+ await b.click('#undo');
+ await add(1,'Add condition');assert.equal(await b.read('#status'),'Maximum 12 conditions.');
+ await add(0,'Add group');assert.match(await b.read('#status'),/limit reached/);assert.deepEqual(await rules(),unfinished);
+ await b.click('#preview');assert.equal(await b.disabled('#export'),true);assert.deepEqual(await rules(),unfinished);
  console.log('Audience: keyboard validation, nested typed rule, unknown eligibility, invalidation, local download, build worksheet, reopening drafts, examples, undo, synthetic visitor, contradiction checks, focus recovery, questions before unsaved work is lost, worksheet page, guide, mobile layout and automated accessibility checks.');
 });
