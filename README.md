@@ -52,7 +52,7 @@ Adobe Target is a subject of the mapping review, not part of the stack. There is
 npm ci --ignore-scripts --omit=optional
 node --test tests/*.test.mjs
 node scripts/browser-check.mjs
-node scripts/firefox-check.mjs
+node scripts/cross-browser-check.mjs firefox
 node scripts/leave-check.mjs chrome firefox
 ```
 

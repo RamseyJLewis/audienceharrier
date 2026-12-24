@@ -30,7 +30,7 @@ jobs:
       - name: Real-browser synthetic preview checks (preinstalled Chrome)
         run: BROWSER_EVIDENCE_DIR=browser-evidence node scripts/browser-check.mjs
       - name: Main journey in Firefox (preinstalled)
-        run: BROWSER_EVIDENCE_DIR=browser-evidence-firefox node scripts/firefox-check.mjs
+        run: BROWSER_EVIDENCE_DIR=browser-evidence-firefox node scripts/cross-browser-check.mjs firefox
       - name: Leave question in Chrome and Firefox
         run: node scripts/leave-check.mjs chrome firefox
       - name: Retain synthetic browser review evidence
