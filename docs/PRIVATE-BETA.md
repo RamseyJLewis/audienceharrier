@@ -1,6 +1,6 @@
 # SignalHarrier private beta readiness
 
-Date: 2026-12-23. Status: **not ready to invite testers.** The planned beta features are built. The open items are reviews and decisions that need people. Nothing here approves a release, a deployment or an invitation.
+Date: 2026-12-24. Status: **not ready to invite testers.** The planned beta features are built. The open items are reviews and decisions that need people. Nothing here approves a release, a deployment or an invitation.
 
 ## What the beta offers
 
@@ -16,12 +16,13 @@ It does not read pages, count visitors, create Adobe audiences or support signal
 | Drafts, worksheet and page never claim Adobe compatibility | Engineering check done | Tests in CI. [Mapping review](ADOBE-MAPPING-REVIEW.md) stays advisory |
 | Automated accessibility, zoom and phone-width checks | Engineering check done | axe-core in Chrome at desktop, 640 px, 390 px and 320 px, in CI |
 | Printed worksheet | Engineering check done. Paper open | Tables rebuilt from PDFs on A4 and US Letter, in CI. Not how it looks on paper |
-| Second browser | Engineering check done | Main journey in Firefox at 600 px and wider, in CI |
+| Other browsers | Engineering check done | Main journey in Firefox and in Safari on a Mac at 600 px and wider, and in Safari on a simulated iPhone, in CI |
+| Keyboard | Engineering check done. A person's judgment open | Tester task 2 from a fresh page with real key presses only, in Chrome and Firefox, in CI |
+| Screen reader | Input checked. Listening open | Names, roles, table headings and announcements that Chrome hands over, in CI |
 | Work is not lost by accident | Code review passed at `6b75693`. Checked in Chrome and Firefox in CI. Safari and phones open | Separate undo for rules and site names, a question before a load discards unsaved work, and a warning before leaving. Phones may not show that warning. The page cannot see whether a download arrived, so the user confirms it. Closed pages cannot be recovered |
-| ChatGPT review of the final commit | Open | The stack was accepted at `c01fe07` for owner-only synthetic review, not for a beta. The commit chosen for the beta needs its own review |
-| Manual keyboard, VoiceOver and NVDA pass | Open | A person, on the final combined version |
-| Manual Safari, iPhone and Android check | Open | A person, on the final combined version |
-| Practitioner reads the worksheet | Open | Someone who builds Target audiences follows it and says where it is unclear |
+| ChatGPT review of the final commit | Open | `06e4a4e` was reviewed and merged as source code only. The commit chosen for the beta needs its own review |
+| Hands-on checks | Open | Ramsey, with [the short list](HANDS-ON-CHECKS.md), on the version chosen for the beta |
+| Practitioner reads the worksheet | Open | Someone who builds Target audiences answers [these questions](HANDS-ON-CHECKS.md#for-an-adobe-target-practitioner) |
 | Private deployment | Open | Ramsey approves the exact commit and address |
 | Feedback route and invitations | Open | Ramsey decides, using the Harrier CX beta kit |
 
@@ -33,25 +34,22 @@ Each gate closes on its own. Passing one does not imply another.
 
 ### Already checked automatically
 
-CI runs these on the built preview for every change, in desktop Chrome and, where noted, Firefox:
+CI runs these on the built preview for every change, in desktop Chrome and, where noted, other browsers:
 
 - The browser asks before a reload loses typed rules or site names, and stops asking once a file is confirmed (Chrome and Firefox).
 - A confirmation disappears when the rules change and returns when they are changed back.
 - In the discard question, Tab reaches both answers and not the page behind, Escape keeps everything, and focus returns to the button used.
 - The page, guide and worksheet fit at 640 px and 320 px with no axe-core problems. Those widths stand in for 200% and 400% zoom of a 1280 px window. The browser's own zoom is not tested.
 - A worksheet with all five signals and long site values, saved as A4 and US Letter PDFs in both directions, has every row once and in order, each text inside its own cell, all text and borders inside the margins, and an empty "Seen in Target" cell at least 26 mm wide.
+- The main journey works in Firefox, in Safari on a Mac and in Safari on a simulated iPhone: results, exports, reopening, undo, the discard question and the worksheet. In Safari, the check hands the page a file instead of choosing one. On the simulated iPhone, it reads the prepared file instead of saving it.
+- Tester task 2 can be finished with the keyboard alone, always moving forward, with focus visible at every step (Chrome and Firefox).
+- Chrome gives screen readers a name for every control, group and checklist box, the column names of every worksheet table, and the full discard question.
 
 A browser's question on leaving is best effort. Once a page is closed, nothing can be recovered.
 
 ### Still needs a person
 
-Do these on the final version. Write down the device, browser, version and result.
-
-1. **Safari on a Mac.** Do user guide tasks 1 to 4. Reload with a typed change and note whether Safari asks. Zoom to 200% and 400%.
-2. **An iPhone and an Android phone.** Do tasks 1 to 4. Check that downloads can be found and opened. Note whether the browser asks before leaving.
-3. **Paper.** Print a worksheet with long site values from Safari and one other browser. Write in "Seen in Target" with a pen.
-4. **VoiceOver and NVDA.** Do tasks 2 and 4. Listen for the results, the discard question and the table headings.
-5. **Keyboard only.** Do task 2 without a mouse and judge whether the order makes sense.
+[Hands-on checks](HANDS-ON-CHECKS.md) lists what no automated check can show. A simulated iPhone is not a phone, and no simulated Android phone is checked.
 
 ## Questions this beta should answer
 

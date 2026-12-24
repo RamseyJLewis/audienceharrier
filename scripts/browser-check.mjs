@@ -75,6 +75,18 @@ await runBrowserChecks(async b=>{
  // Opening a file asks too.
  const opens=(file,text)=>b.chooseFile('#openDraft',file,text),asks=()=>b.waitFor('#discard[open] #discardText',/for good/);
  await opens('saved.json',saved);await asks();await b.click('#discardKeep');await b.waitFor('#loadStatus',/Nothing was loaded/);assert.equal(await name(),'Edited example');
+ // What a screen reader is given: the question names itself, says what would be lost and
+ // hides the page behind it, and the answer is announced.
+ await opens('saved.json',saved);await asks();
+ const question=await b.spoken(),dialog=question.find(n=>n.role==='dialog');
+ assert.equal(dialog.name,'Discard unsaved work?');assert.match(dialog.description,/for good.*keep your work/s);assert.equal(dialog.modal,true);
+ assert.deepEqual(question.filter(n=>n.role==='button').map(n=>n.name),['Keep my work','Discard and load']);
+ await b.click('#discardKeep');await b.waitFor('#loadStatus',/Nothing was loaded/);
+ const page=await b.spoken();
+ assert.ok(page.filter(n=>n.role==='status').every(n=>n.live==='polite'));assert.equal(await b.evaluate('return document.querySelectorAll("[role=status]").length'),4);
+ for(const role of ['combobox','textbox','button','region','checkbox'])for(const n of page.filter(n=>n.role===role))assert.ok(n.name,'A '+role+' has no name: '+JSON.stringify(n));
+ const ruleNames=await b.evaluate('return [...document.querySelectorAll("#rules legend, #rules .rule")].map(e=>e.getAttribute("aria-label")??e.textContent)'),groups=page.filter(n=>n.role==='group').map(n=>n.name);
+ assert.ok(ruleNames.length>1&&ruleNames.every(name=>groups.includes(name)),groups.join());
  // Site names have their own history, so opening them keeps both versions of the rules.
  await b.set('#term-cartItems','typedName');
  const openNames=async()=>{await opens('names.json',names);await asks();assert.match(await b.read('#discardText'),/site names you entered/);};
@@ -109,7 +121,7 @@ await runBrowserChecks(async b=>{
  await b.set('#name','');await b.click('#preview');assert.equal(await b.evaluate('return document.activeElement.id+document.querySelector("#name").getAttribute("aria-invalid")'),'nametrue');assert.equal(await b.disabled('#export'),true);assert.match(await b.read('#status'),/audience name/);await b.accessible('name error, mobile');
  // The worksheet page and the guide work on their own, at phone width too.
  await b.click('#loadExample');if(await asked())await b.click('#discardGo');await b.waitFor('#loadStatus',/Example loaded/);await b.click('#preview');
- const page=await b.download('#worksheetPage','signalharrier-worksheet.html');assert.match(page,/^<!DOCTYPE html>/);
+ const sheet=await b.download('#worksheetPage','signalharrier-worksheet.html');assert.match(sheet,/^<!DOCTYPE html>/);
  await b.openDownload('signalharrier-worksheet.html');await b.layout(390);await b.accessible('worksheet page, mobile');
  assert.equal(await b.evaluate('return performance.getEntriesByType("resource").length'),0);
  await b.viewport(1280,900);await b.accessible('worksheet page, desktop');await b.screenshot('worksheet-page');
@@ -127,6 +139,9 @@ await runBrowserChecks(async b=>{
  await b.openDownload('signalharrier-worksheet.html');
  const tables=await b.evaluate('return [...document.querySelectorAll("table")].map(t=>[...t.rows].map(r=>[...r.cells].map(c=>c.textContent)))');
  assert.deepEqual(tables.map(t=>[t.length,t[0].length]),[[7,7],[8,9],[6,8]]);
+ // Every table offers its column names, and every checklist box says what it is for.
+ const heard=await b.spoken();assert.deepEqual(heard.filter(n=>n.role==='columnheader').map(n=>n.name),tables.flatMap(t=>t[0]));
+ const boxes=heard.filter(n=>n.role==='checkbox');assert.ok(boxes.length>5);assert.ok(boxes.every(n=>n.name.length>20));assert.equal(heard.filter(n=>n.role==='table').length,3);
  for(const paper of ['A4','Letter'])for(const landscape of [true,false]){
   // Chrome follows the page's landscape setting, so clear it to print like a browser that does not.
   if(!landscape)await b.evaluate('const s=document.createElement("style");s.id="portrait";s.textContent="@page{size:auto}";document.head.append(s)');

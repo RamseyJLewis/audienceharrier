@@ -121,6 +121,12 @@ export async function runBrowserChecks(checks){
    assert.ok(found.passes>0,'axe-core did not check anything');
    assert.deepEqual(found.problems,[],'Accessibility problems: '+state);
   };
+  // What Chrome hands to a screen reader: role, name, description and live region of each
+  // element. It does not show what VoiceOver or NVDA then says.
+  const spoken=async()=>{
+   await cdp('Accessibility.enable');const {nodes}=await cdp('Accessibility.getFullAXTree');await cdp('Accessibility.disable');
+   return nodes.filter(n=>!n.ignored).map(n=>({role:n.role?.value,name:n.name?.value??'',description:n.description?.value??'',live:n.properties?.find(p=>p.name==='live')?.value.value??'',modal:n.properties?.find(p=>p.name==='modal')?.value.value??false}));
+  };
   const localOnly=async()=>{
    const resources=await evaluate('return performance.getEntriesByType("resource").map(r=>r.name);');
    assert.ok(resources.every(x=>x.startsWith(url)||x.startsWith('blob:'+url.slice(0,-1))),JSON.stringify(resources));
@@ -131,7 +137,7 @@ export async function runBrowserChecks(checks){
   await viewport(1280,900);await goto();
   assert.ok((await evaluate('return document.title')).includes('Harrier'));
   await layout(1280);
-  await checks({evaluate,click,set,read,disabled,hidden,count,viewport,layout,keyboard,focus,active,download,chooseFile,waitFor,print,printPaper,screenshot,cdp,goto,visit,openDownload,localOnly,accessible});
+  await checks({evaluate,click,set,read,disabled,hidden,count,viewport,layout,keyboard,focus,active,download,chooseFile,waitFor,print,printPaper,screenshot,cdp,goto,visit,openDownload,localOnly,accessible,spoken});
   await localOnly();assert.ok(requested.includes('index.html'));
   if(process.env.BROWSER_EVIDENCE_DIR){const out=process.env.BROWSER_EVIDENCE_DIR;await mkdir(out);for(const [name,bytes] of captures){assert.match(name,/^[a-z0-9-]+\.(png|pdf)$/);await writeFile(join(out,name),bytes,{flag:'wx'});}}
   console.log('Synthetic real-browser checks passed: '+created.capabilities.browserVersion);

@@ -10,7 +10,8 @@
     "build": "node scripts/build-preview.mjs",
     "test:browser": "node scripts/browser-check.mjs",
     "test:firefox": "node scripts/cross-browser-check.mjs firefox",
-    "test:leave": "node scripts/leave-check.mjs chrome firefox"
+    "test:leave": "node scripts/leave-check.mjs chrome firefox",
+    "test:keyboard": "node scripts/keyboard-check.mjs chrome firefox"
   },
   "devDependencies": {
     "axe-core": "4.14.1",

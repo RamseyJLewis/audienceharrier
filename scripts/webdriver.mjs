@@ -33,6 +33,8 @@ const BROWSERS = {
       prefs: {
         // Drivers switch the leave question off by default.
         'dom.disable_beforeunload': false,
+        // The downloads panel takes focus from the page, which hides where focus is on the page.
+        'browser.download.alwaysOpenPanel': false,
         'browser.download.folderList': 2, 'browser.download.dir': downloads, 'browser.helperApps.neverAsk.saveToDisk': 'application/json,text/markdown,text/html',
         'network.proxy.type': 1, 'network.proxy.http': '127.0.0.1', 'network.proxy.http_port': 9, 'network.proxy.ssl': '127.0.0.1', 'network.proxy.ssl_port': 9, 'network.proxy.no_proxies_on': '127.0.0.1',
       },

@@ -53,8 +53,10 @@ function group(container,depth,node=null){
  logic.s.addEventListener('change',invalidate);
  const children=document.createElement('div');children.className='stack group-children';
  const actions=document.createElement('div');actions.className='actions';
- actions.append(button('Add condition',()=>condition(children)));
- if(depth<LIMITS.depth)actions.append(button('Add group',()=>group(children,depth+1)));
+ // A new rule takes focus. It appears before the button, where a keyboard would have to go back for it.
+ const add=build=>()=>{const before=children.childElementCount;build();if(children.childElementCount>before)children.lastElementChild.querySelector('select').focus();};
+ actions.append(button('Add condition',add(()=>condition(children))));
+ if(depth<LIMITS.depth)actions.append(button('Add group',add(()=>group(children,depth+1))));
  if(depth>1)actions.append(button('Remove group',()=>removeAndFocus(el),'danger'));
  el.append(legend,logic.box,children,actions);
  el.readNode=()=>({kind:'group',logic:logic.s.value,children:Array.from(children.children).map(node=>node.readNode())});
