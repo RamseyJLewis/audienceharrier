@@ -1,18 +1,29 @@
-// The main journey in Firefox or in Safari on a Mac, using standard WebDriver commands only.
-// Usage: node scripts/cross-browser-check.mjs firefox|safari
+// The main journey in Firefox, Safari on a Mac, or Safari on a simulated iPhone, using
+// standard WebDriver commands only.
+// Usage: node scripts/cross-browser-check.mjs firefox|safari|iphone
 import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { withBrowser } from './webdriver.mjs';
 
 const browser = process.argv[2];
-assert.ok(['firefox', 'safari'].includes(browser), 'Choose firefox or safari');
+assert.ok(['firefox', 'safari', 'iphone'].includes(browser), 'Choose firefox, safari or iphone');
 const TAB = '\uE004', OPTION = '\uE00A', ENTER = '\uE007';
 await withBrowser(browser, {}, async ({ url, downloads, command, at, run, open, serve, wait, click, choose, text, count, active, press, send, until, download, version }) => {
   const screenshots = new Map(), capture = async name => screenshots.set(name, Buffer.from(await command('GET', at('/screenshot')), 'base64'));
   // Safari's driver cannot pick an option inside a list, so set the value as the list would.
   const pick = browser === 'firefox' ? choose
     : (id, value) => run('const s = document.getElementById(arguments[0]); s.value = arguments[1]; s.dispatchEvent(new Event("change", { bubbles: true })); if (s.value !== arguments[1]) throw Error("No such option")', id, value);
+  // iOS asks before each download, which WebDriver cannot answer. There, read the file the
+  // page hands over instead. Whether it reaches the Files app needs a real phone.
+  const save = browser !== 'iphone' ? download : async (selector, name) => {
+    await run(`const make = URL.createObjectURL, go = HTMLAnchorElement.prototype.click; let blob;
+      URL.createObjectURL = value => { blob = value; return make.call(URL, value); };
+      HTMLAnchorElement.prototype.click = function () { window.handedOver = { name: this.download, text: null }; blob.text().then(text => { window.handedOver.text = text; }); };
+      try { document.querySelector(arguments[0]).click(); } finally { URL.createObjectURL = make; HTMLAnchorElement.prototype.click = go; }`, selector);
+    await wait(() => run('return window.handedOver?.text != null'), name);
+    const file = await run('return window.handedOver'); assert.equal(file.name, name); return file.text;
+  };
   // Safari cannot read a file that WebDriver chose, so hand the page the same contents.
   // Choosing a real file in Safari stays a manual check.
   const reopen = async (name, body) => browser === 'firefox' ? send('#openDraft', join(downloads, name))
@@ -24,19 +35,22 @@ await withBrowser(browser, {}, async ({ url, downloads, command, at, run, open, 
 
   await open();
   await pick('signal-2', 'visitorType'); await pick('value-2', 'returning');
-  // Keyboard only: move through the first controls, then validate. Safari's Tab key skips
-  // buttons unless a setting is on, and Option+Tab reaches them.
-  await run('document.querySelector("#example").focus()');
-  await (browser === 'safari' ? press(OPTION, TAB) : press(TAB)); await wait(async () => await active() === 'loadExample', 'Tab to reach the next button');
-  await run('document.querySelector("#preview").focus()'); await press(ENTER);
+  if (browser === 'iphone') await click('#preview');
+  else {
+    // Keyboard only: move through the first controls, then validate. Safari's Tab key skips
+    // buttons unless a setting is on, and Option+Tab reaches them.
+    await run('document.querySelector("#example").focus()');
+    await (browser === 'safari' ? press(OPTION, TAB) : press(TAB)); await wait(async () => await active() === 'loadExample', 'Tab to reach the next button');
+    await run('document.querySelector("#preview").focus()'); await press(ENTER);
+  }
   await until('#eligibility', /returningDesktop: match/); assert.match(await text('#eligibility'), /incomplete: unknown/);
   await pick('visitor-visitorType', 'new'); assert.match(await text('#visitorResult'), /^No match\./);
 
-  const saved = await download('#export', 'signalharrier-draft.json');
+  const saved = await save('#export', 'signalharrier-draft.json');
   assert.equal(JSON.parse(saved).vendorCompatibility, 'unverified');
   await click('#confirmDraft'); assert.equal(await run('return document.querySelector("#confirmDraft").hidden'), true);
-  assert.match(await download('#worksheet', 'signalharrier-worksheet.md'), /not an Adobe import file/);
-  const worksheet = await download('#worksheetPage', 'signalharrier-worksheet.html');
+  assert.match(await save('#worksheet', 'signalharrier-worksheet.md'), /not an Adobe import file/);
+  const worksheet = await save('#worksheetPage', 'signalharrier-worksheet.html');
 
   // An example with a contradiction, then the saved draft reopened.
   await run('const s=document.querySelector("#example");s.value=[...s.options].find(o=>o.textContent==="Impossible audience").value');
@@ -54,8 +68,8 @@ await withBrowser(browser, {}, async ({ url, downloads, command, at, run, open, 
   assert.equal(await run('return document.querySelector("#name").value'), 'Edited two');
 
   // Desktop windows have a minimum width, so this is not a phone or zoom check. Check the stacked layout just below its 760px breakpoint.
-  await command('POST', at('/window/rect'), { width: 600, height: 900 });
-  const width = await fits('page'); assert.ok(width <= 760, 'width ' + width); await capture('page');
+  if (browser !== 'iphone') await command('POST', at('/window/rect'), { width: 600, height: 900 });
+  const width = await fits('page'); assert.ok(width <= (browser === 'iphone' ? 480 : 760), 'width ' + width); await capture('page');
   const requested = await run('return performance.getEntriesByType("resource").map(entry => entry.name)');
   assert.ok(requested.every(name => name.startsWith(url) || name.startsWith('blob:' + url)), JSON.stringify(requested));
 
@@ -67,5 +81,5 @@ await withBrowser(browser, {}, async ({ url, downloads, command, at, run, open, 
     await mkdir(process.env.BROWSER_EVIDENCE_DIR, { recursive: true });
     for (const [name, bytes] of screenshots) await writeFile(join(process.env.BROWSER_EVIDENCE_DIR, `audience-${browser}-${name}.png`), bytes, { flag: 'wx' });
   }
-  console.log(`${browser} ${version}: keyboard validation, synthetic visitor, exports, contradiction, reopening, undo, discard question, worksheet and narrow layout passed.${browser === 'firefox' ? '' : ' Not checked: choosing a real file and printing.'}`);
+  console.log(`${browser} ${version}: ${browser === 'iphone' ? '' : 'keyboard validation, '}synthetic visitor, ${browser === 'iphone' ? 'file contents' : 'exports'}, contradiction, reopening, undo, discard question, worksheet and narrow layout passed.${browser === 'firefox' ? '' : ' Not checked: choosing a real file and printing' + (browser === 'iphone' ? ', saving a file and touch.' : '.')}`);
 });

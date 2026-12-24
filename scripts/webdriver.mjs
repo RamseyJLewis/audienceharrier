@@ -1,4 +1,5 @@
-// Runs the built preview on loopback in Chrome, Firefox or Safari through standard WebDriver.
+// Runs the built preview on loopback in Chrome, Firefox or Safari, or in Safari on a simulated
+// iPhone, through standard WebDriver.
 // Uses the installed browsers and drivers; no package install.
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
@@ -50,15 +51,17 @@ const BROWSERS = {
   },
   // Safari always saves to the user's Downloads folder, so run it on a fresh CI machine only.
   safari: { driver: () => 'safaridriver', args: port => ['--port', String(port)], options: () => ({}), downloads: join(homedir(), 'Downloads') },
+  // The simulator runs the real iOS Safari, but it is not a phone: no touch screen and no Files app.
+  iphone: { name: 'safari', driver: () => 'safaridriver', args: port => ['--port', String(port)], options: () => ({ platformName: 'iOS', 'safari:useSimulator': true, 'safari:deviceType': 'iPhone', ...(process.env.SIMULATOR_UDID ? { 'safari:deviceUDID': process.env.SIMULATOR_UDID } : {}) }) },
 };
 
 export async function withBrowser(browser, capabilities, checks) {
-  const { driver: binary, args, options, downloads: fixedDownloads } = BROWSERS[browser];
+  const { name: browserName = browser, driver: binary, args, options, downloads: fixedDownloads } = BROWSERS[browser];
   const tmp = await mkdtemp(join(tmpdir(), `harrier-${browser}-`));
   const preview = join(tmp, 'preview'), ownDownloads = join(tmp, 'downloads'), downloads = fixedDownloads ?? ownDownloads;
   let server, driver, session, base;
-  async function command(method, path, body) {
-    const response = await fetch(base + path, { method, headers: { 'Content-Type': 'application/json' }, body: body && JSON.stringify(body), signal: AbortSignal.timeout(60_000) });
+  async function command(method, path, body, limit = 60_000) {
+    const response = await fetch(base + path, { method, headers: { 'Content-Type': 'application/json' }, body: body && JSON.stringify(body), signal: AbortSignal.timeout(limit) });
     const { value } = await response.json();
     if (!response.ok) throw Error(`WebDriver ${method} ${path}: ${String(value?.message ?? response.status).slice(0, 600)}`);
     return value;
@@ -83,10 +86,10 @@ export async function withBrowser(browser, capabilities, checks) {
     for (let i = 0; ; i++) {
       if (failed) throw failed;
       if (await command('GET', '/status').then(status => status.ready, () => false)) break;
-      if (i > 240) throw Error(`The ${browser} driver did not start`); // At least a minute, for a slow machine.
+      if (i > 240) throw Error(`The ${browser} driver did not start`); // At least a minute: a Mac that just started a simulator is slow.
       await pause(250);
     }
-    const created = await command('POST', '/session', { capabilities: { alwaysMatch: { browserName: browser, ...options(downloads), ...capabilities } } });
+    const created = await command('POST', '/session', { capabilities: { alwaysMatch: { browserName, ...options(downloads), ...capabilities } } }, 240_000); // A simulator has to start first.
     session = '/session/' + created.sessionId;
 
     const run = (script, ...args) => command('POST', session + '/execute/sync', { script, args });

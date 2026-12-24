@@ -57,7 +57,7 @@ node scripts/leave-check.mjs chrome firefox
 node scripts/keyboard-check.mjs chrome firefox
 ```
 
-The Chrome check needs Chrome and a matching ChromeDriver, and includes automated accessibility checks. It also prints the worksheet as A4 and US Letter PDFs and checks its rows, cells and margins. The Firefox check runs the main journey and needs Firefox and geckodriver. The leave check confirms that both browsers really ask before unsaved work is lost. The keyboard check builds an audience with key presses only. CI runs all of them on every pull request, and runs the main journey in Safari on a Mac. Automated checks find only some accessibility problems.
+The Chrome check needs Chrome and a matching ChromeDriver, and includes automated accessibility checks. It also prints the worksheet as A4 and US Letter PDFs and checks its rows, cells and margins. The Firefox check runs the main journey and needs Firefox and geckodriver. The leave check confirms that both browsers really ask before unsaved work is lost. The keyboard check builds an audience with key presses only. CI runs all of them on every pull request, and runs the main journey in Safari on a Mac and on a simulated iPhone. Automated checks find only some accessibility problems.
 
 ## How it works
 
