@@ -2,6 +2,12 @@
 
 **Status:** synthetic preview only. No production release, DNS purchase, cloud account changes, deployment role, customer/vendor requests, or paid calls are approved or enabled by this change. Harrier CX and product names are provisional.
 
+## Access model (future release; no access change approved)
+
+The audience builder, typed nested rules, synthetic eligibility, neutral drafts, worksheets and local import/export are intended to remain free without an account. A public release also requires exact-build, hands-on accessibility and privacy review; no tenant, adapter, capture or hosted integration approval is implied.
+
+Continue building verified Adobe mappings, advanced integrations, scoped real data access, server-side authentication and persistent work and reports. Invited accounts get explicit feature grants and limits; Ramsey's private Founder Mode can use enabled capabilities and administer them. No vendor calls or real-data capture are enabled. Preview-state labels must match actual access. Distinct verified account, feature permission, current security-enabled state, revocation, ownership, quota and cost checks belong on the server for any advanced action. Only Ramsey may hold the private Founder administrative role; an invite is never an admin grant. Public release, hosting, any provider activation and usage spending require separate explicit approval. No subscription or payment infrastructure.
+
 ## Preview
 - Run `node --test tests/*.test.mjs` and `node scripts/build-preview.mjs` with Node 24. The build requires a fresh `dist-preview/` path; remove only that generated directory yourself before rebuilding.
 - CI runs only fixture tests and packages the exact web allowlist. It uploads a seven-day review artifact (no AWS credentials, OIDC permission, provider calls, or publishing). Reviewers may serve the archive locally on localhost; use only synthetic inputs.
