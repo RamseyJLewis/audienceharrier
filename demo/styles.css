@@ -39,7 +39,8 @@ details pre{margin-top:10px}
 
 /* Start area: load an example or reopen a saved draft. */
 .start{display:grid;grid-template-columns:minmax(0,1fr);justify-items:start;gap:10px;border-bottom:1px solid var(--line);padding-bottom:14px}
-.start>div{width:100%}.start .status{min-height:0}.start .status:empty,.group-limit:empty{position:absolute}
+.start>div{width:100%}.start .status{min-height:0}.start .status:empty,.group-limit:empty,#nameError:empty{position:absolute}
+#nameError{margin-top:8px}
 #openDraft::file-selector-button{font:inherit;color:var(--ice);background:var(--night);border:1px solid var(--line-2);border-radius:5px;padding:6px 12px;margin-right:12px;cursor:pointer}
 
 /* Optional site names. */

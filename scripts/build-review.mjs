@@ -70,7 +70,7 @@ export async function buildReview(output, commit) {
   // A hosted preview has a deliberate contact navigation. The offline copy keeps the
   // readable contact instruction but must not expose even a clickable external reference.
   const offlineApp = only(await read('demo/index.html'),
-    '<a href="https://ramseyjlewis.com/contact/">Request Founder Access</a>',
+    '<a target="_blank" rel="noopener" href="https://ramseyjlewis.com/contact/">Request Founder Access (opens in a new tab)</a>',
     '<strong>Request Founder Access</strong> (contact page: ramseyjlewis.com/contact/)');
   let app = atEnd(selfContained(offlineApp));
   app = only(only(app, '<script type="module" src="./app.mjs"></script>', `<script>${script}</script>`), "script-src 'self'", `script-src 'sha256-${sha256(script, 'base64')}'`);

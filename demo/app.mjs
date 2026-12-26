@@ -9,7 +9,7 @@ import {PARAMETER_LENGTH} from './parameter-names.mjs';
 import {catalog,signalNames,operatorNames,createDraft,explainDraft,fixtures,LIMITS} from './core.mjs';
 const $=id=>document.getElementById(id);
 let draft=null,next=0;
-const invalidate=()=>{relabel();draft=null;$('export').disabled=true;$('worksheet').disabled=$('worksheetPage').disabled=true;$('termsStatus').textContent='';$('testVisitors').textContent='';$('output').textContent='Validate after editing.';$('status').textContent='';$('exportStatus').textContent='';for(const notice of $('rules').querySelectorAll('.group-limit'))notice.textContent='';$('eligibility').textContent='';$('trace').textContent='';$('mapping').textContent='';$('outline').replaceChildren();$('checks').replaceChildren();$('coverage').textContent='';tryVisitor();$('name').removeAttribute('aria-invalid');offerConfirmation();};
+const invalidate=()=>{relabel();draft=null;$('export').disabled=true;$('worksheet').disabled=$('worksheetPage').disabled=true;$('termsStatus').textContent='';$('testVisitors').textContent='';$('output').textContent='Validate after editing.';$('status').textContent='';$('exportStatus').textContent='';for(const notice of $('rules').querySelectorAll('.group-limit'))notice.textContent='';$('eligibility').textContent='';$('trace').textContent='';$('mapping').textContent='';$('outline').replaceChildren();$('checks').replaceChildren();$('coverage').textContent='';tryVisitor();$('name').removeAttribute('aria-invalid');$('nameError').textContent='';offerConfirmation();};
 // Number visible rules by the same paths that explanations and checks use.
 function relabel(){
  const root=$('rules').firstElementChild;if(!root)return;
@@ -163,12 +163,14 @@ function tryVisitor(){
  const {outcome,tree}=explainDraft(draft,visitor);
  $('visitorResult').textContent={match:'Match. ','no-match':'No match. ',unknown:'Unknown. '}[outcome]+summarizeOutcome(tree);
 }
+// A message helps only where someone can see it, also when the button is at the screen's edge.
+const show=(id,message)=>{$(id).textContent=message;$(id).scrollIntoView({block:'nearest'});};
 $('preview').addEventListener('click',()=>{
  // Check site names first, so a mistake there is reported next to those fields.
- try{terms=readTerms();}catch(e){invalidate();$('termsPanel').open=true;$('termsStatus').textContent=e.message;$('status').textContent='Site names need attention. '+e.message;return;}
+ try{terms=readTerms();}catch(e){invalidate();$('termsPanel').open=true;$('termsStatus').textContent=e.message;show('status','Site names need attention. '+e.message);return;}
  try{
  draft=createDraft($('name').value,$('rules').firstElementChild.readNode());
- $('output').textContent=JSON.stringify(draft,null,2);$('status').textContent='Validated neutral audience draft; no Adobe compatibility claim.';$('export').disabled=false;$('worksheet').disabled=$('worksheetPage').disabled=false;
+ $('output').textContent=JSON.stringify(draft,null,2);show('status','Validated neutral audience draft; no Adobe compatibility claim.');$('export').disabled=false;$('worksheet').disabled=$('worksheetPage').disabled=false;
  const evaluations=Object.entries(fixtures).map(([name,v])=>[name,explainDraft(draft,v)]);
  $('eligibility').textContent=evaluations.map(([name,result])=>name+': '+result.outcome+'\n  '+summarizeOutcome(result.tree)).join('\n');
  items($('outline'),describeDraft(draft).map(({path,depth,text})=>({text:(path==='root'?'':path+' · ')+text,depth})));
@@ -178,13 +180,13 @@ $('preview').addEventListener('click',()=>{
  const analysis=analyzeDraft(draft);
  items($('checks'),analysis.findings.length?analysis.findings.map(f=>({text:(f.severity==='problem'?'Problem: ':'Warning: ')+f.message,className:f.severity})):[{text:'No contradictions or redundant rules found.'}]);
  $('coverage').textContent='Matches '+analysis.coverage.matched+' of '+analysis.coverage.total+' synthetic value combinations. This is not an audience size or traffic estimate. '+analysis.domain;
- if(analysis.findings.some(f=>f.severity==='problem'))$('status').textContent='Draft is valid, but part of it can never match. See Audience checks.';
+ if(analysis.findings.some(f=>f.severity==='problem'))show('status','Draft is valid, but part of it can never match. See Audience checks.');
  const lines=(node,indent='')=>node.kind==='group'
    ?[indent+node.path+' · '+node.logic+' · '+node.outcome+' — '+node.reason,...node.children.flatMap(child=>lines(child,indent+'  '))]
    :[indent+node.path+' · '+signalNames[node.signal]+' '+operatorNames[node.operator].toLowerCase()+' '+node.expected+' — '+node.outcome+' (observed: '+(node.observed??'absent')+'). '+node.reason];
  $('trace').textContent=evaluations.map(([name,result])=>[name,...lines(result.tree)].join('\n')).join('\n\n');
  const review=reviewMapping(draft);$('mapping').textContent=review.conditions.map(c=>c.path+' · '+c.signal+' → '+c.category+(c.candidateEvaluator?' · candidate evaluator “'+c.candidateEvaluator+'”':'')+' ('+c.status+')\n'+c.note).join('\n\n')+'\n\n'+review.grouping+(review.groupRisks.length?'\n\n'+review.groupRisks.map(r=>r.path+' · '+r.signal+' — '+r.note).join('\n\n'):'');
- }catch(e){invalidate();if(/audience name/.test(e.message)){$('name').setAttribute('aria-invalid','true');$('name').focus();}$('status').textContent=e.message;}});
+ }catch(e){invalidate();if(/audience name/.test(e.message)){$('nameError').textContent=e.message;$('name').setAttribute('aria-invalid','true');$('name').focus({preventScroll:true});$('name').parentElement.scrollIntoView({block:'nearest'});}else show('status',e.message);}});
 function download(text,type,filename){const url=URL.createObjectURL(new Blob([text],{type}));const a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 $('export').addEventListener('click',()=>{if(!draft)return;download(JSON.stringify(draft,null,2),'application/json','signalharrier-draft.json');work.prepare('rules',snapshot());offerConfirmation();$('exportStatus').textContent='Draft JSON export prepared. Check your downloads, then confirm that you have it. Until then it counts as unsaved.';});
 $('worksheetPage').addEventListener('click',()=>{if(!draft)return;download(buildWorksheetPage(draft,terms),'text/html','signalharrier-worksheet.html');$('exportStatus').textContent='Worksheet page prepared. Open it in a browser to read, tick off or print. Ticks are not saved.';});
