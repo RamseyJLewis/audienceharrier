@@ -83,7 +83,13 @@ await runBrowserChecks(async b=>{
  assert.deepEqual(question.filter(n=>n.role==='button').map(n=>n.name),['Keep my work','Discard and load']);
  await b.click('#discardKeep');await b.waitFor('#loadStatus',/Nothing was loaded/);
  const page=await b.spoken();
- assert.ok(page.filter(n=>n.role==='status').every(n=>n.live==='polite'));assert.equal(await b.evaluate('return document.querySelectorAll("[role=status]").length'),4);
+ assert.ok(page.filter(n=>n.role==='status').every(n=>n.live==='polite'));
+ // Five fixed places for messages, and one in each group for its own limits. Nothing else may announce.
+ assert.deepEqual(await b.evaluate('return [...document.querySelectorAll("[role=status]")].map(e=>e.id).filter(Boolean)'),['loadStatus','termsStatus','status','visitorResult','exportStatus']);
+ const groupPlaces=await b.evaluate('return [...document.querySelectorAll("#rules .rule-group")].map(g=>g.querySelectorAll(":scope > .group-limit[role=status]").length)');
+ assert.ok(groupPlaces.length>1&&groupPlaces.every(n=>n===1),groupPlaces.join());
+ assert.equal(await b.evaluate('return document.querySelectorAll("[role=status]").length'),5+groupPlaces.length);
+ assert.equal(page.filter(n=>n.role==='status').length,5+groupPlaces.length,'Every place stays available to a screen reader while it is empty');
  for(const role of ['combobox','textbox','button','region','checkbox'])for(const n of page.filter(n=>n.role===role))assert.ok(n.name,'A '+role+' has no name: '+JSON.stringify(n));
  const ruleNames=await b.evaluate('return [...document.querySelectorAll("#rules legend, #rules .rule")].map(e=>e.getAttribute("aria-label")??e.textContent)'),groups=page.filter(n=>n.role==='group').map(n=>n.name);
  assert.ok(ruleNames.length>1&&ruleNames.every(name=>groups.includes(name)),groups.join());
@@ -184,10 +190,12 @@ await runBrowserChecks(async b=>{
  }
  // The limits still hold for whoever goes on editing the restored rules, and an empty
  // group is still refused as a draft.
+ // Each message appears in the group whose button was used, and validating clears them all.
+ const limits=()=>b.evaluate(`return [...document.querySelectorAll('#rules [data-kind="group"]')].map(g=>g.querySelector(':scope > .group-limit').textContent)`);
  await b.click('#undo');
- await add(1,'Add condition');assert.ok(await b.evaluate('return [...document.querySelectorAll(".group-limit")].some(e=>e.textContent==="Maximum 12 conditions.")'));
- await add(0,'Add group');assert.ok(await b.evaluate('return [...document.querySelectorAll(".group-limit")].some(e=>/limit reached/.test(e.textContent))'));assert.deepEqual(await rules(),unfinished);
- await b.click('#preview');assert.equal(await b.disabled('#export'),true);assert.deepEqual(await rules(),unfinished);
+ await add(1,'Add condition');assert.deepEqual(await limits(),['','Maximum 12 conditions.','','','','']);
+ await add(0,'Add group');assert.deepEqual(await limits(),['Group depth or count limit reached.','Maximum 12 conditions.','','','','']);assert.deepEqual(await rules(),unfinished);
+ await b.click('#preview');assert.equal(await b.disabled('#export'),true);assert.deepEqual(await rules(),unfinished);assert.deepEqual(await limits(),Array(6).fill(''));
  await b.viewport(390,844,true);await b.evaluate('document.querySelector("#preview").scrollIntoView({block:"center"})');assert.ok(await b.evaluate('const button=document.querySelector("#preview").getBoundingClientRect(),notice=document.querySelector("#status").getBoundingClientRect();return document.querySelector("#status").textContent.length>0&&notice.top>=button.bottom&&notice.top-button.bottom<100&&notice.top<innerHeight'));
  console.log('Audience: keyboard validation, nested typed rule, unknown eligibility, invalidation, local download, build worksheet, reopening drafts, examples, undo, synthetic visitor, contradiction checks, focus recovery, questions before unsaved work is lost, worksheet page, guide, mobile layout and automated accessibility checks.');
 });
