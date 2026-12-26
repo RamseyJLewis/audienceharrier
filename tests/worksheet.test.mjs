@@ -48,7 +48,7 @@ test('a wrong operator is caught by the planned visitors',()=>{
 test('missing-signal rows are unknown, never predicted',()=>{
  const plan=planTestVisitors(example('exclude-checkout'));
  assert.deepEqual(plan.missing,[{visitor:{},missing:'pageType'}]);
- const text=buildWorksheet(example('exclude-checkout'));assert.match(text,/\| Page type \| \(not sent\) \| Unknown \|  \|/);assert.match(text,/Do not assume it/);
+ const text=buildWorksheet(example('exclude-checkout'));assert.match(text,/\| Page type \| \(not sent\) \| Unknown \|  \|/);assert.match(text,/Do not assume equivalent behavior/);
 });
 test('missing-signal rows are found for every signal, not only from the first match',()=>{
  const rule=(logic)=>createDraft('Missing',g(logic,c('pageType','equals','product'),c('visitorType','equals','returning')));
@@ -98,7 +98,7 @@ test('correlated rules are reported as untested without claiming every visitor i
 test('a fully testable audience keeps its sign-off list',()=>{
  for(const {name,tree,id} of examples.filter(e=>e.id!=='contradiction')){
   const draft=createDraft(name,tree);assert.equal(planTestVisitors(draft).readyForSignOff,true,id);
-  const text=buildWorksheet(draft,terms);assert.match(text,signOff);assert.doesNotMatch(text,/Do not sign off/);
+  const text=buildWorksheet(draft,terms);assert.match(text,signOff);assert.match(text,/practitioner confirmed every mapping and completed the Section 3 checks/);assert.match(text,/documented reason it cannot be reproduced/);assert.doesNotMatch(text,/Do not sign off/);
  }
 });
 test('the worksheet never presents itself as Adobe-ready',()=>{
@@ -116,4 +116,9 @@ test('an audience name cannot add Markdown, links, HTML or table cells',()=>{
 test('the largest audience plans quickly',()=>{
  const many=createDraft('Large',g('OR',c('pageType','equals','product'),c('deviceType','equals','mobile'),c('visitorType','equals','new'),c('locale','equals','en-US'),g('AND',c('cartItems','at_least',2),c('locale','equals','pt-BR'),c('deviceType','equals','tablet')),g('AND',c('cartItems','at_most',1),c('locale','equals','en-GB'),c('pageType','equals','checkout'),c('deviceType','equals','desktop'))));
  const start=performance.now();assert.deepEqual(planTestVisitors(many).untested,[]);assert.ok(performance.now()-start<3000);
+});
+
+test('missing fixtures are not instructions to omit built-in Target categories',()=>{
+ const d=createDraft('Returning desktop visitors',g('AND',c('visitorType','equals','returning'),c('deviceType','equals','desktop')));
+ const text=buildWorksheet(d);assert.match(text,/not instructions to omit a built-in Adobe Target category/);assert.match(text,/which cases can be reproduced/);assert.match(text,/documented reason it cannot be reproduced/);assert.match(text,/completed the Section 3 checks/);
 });

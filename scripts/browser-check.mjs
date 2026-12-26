@@ -185,8 +185,9 @@ await runBrowserChecks(async b=>{
  // The limits still hold for whoever goes on editing the restored rules, and an empty
  // group is still refused as a draft.
  await b.click('#undo');
- await add(1,'Add condition');assert.equal(await b.read('#status'),'Maximum 12 conditions.');
- await add(0,'Add group');assert.match(await b.read('#status'),/limit reached/);assert.deepEqual(await rules(),unfinished);
+ await add(1,'Add condition');assert.ok(await b.evaluate('return [...document.querySelectorAll(".group-limit")].some(e=>e.textContent==="Maximum 12 conditions.")'));
+ await add(0,'Add group');assert.ok(await b.evaluate('return [...document.querySelectorAll(".group-limit")].some(e=>/limit reached/.test(e.textContent))'));assert.deepEqual(await rules(),unfinished);
  await b.click('#preview');assert.equal(await b.disabled('#export'),true);assert.deepEqual(await rules(),unfinished);
+ await b.viewport(390,844,true);await b.evaluate('document.querySelector("#preview").scrollIntoView({block:"center"})');assert.ok(await b.evaluate('const button=document.querySelector("#preview").getBoundingClientRect(),notice=document.querySelector("#status").getBoundingClientRect();return document.querySelector("#status").textContent.length>0&&notice.top>=button.bottom&&notice.top-button.bottom<100&&notice.top<innerHeight'));
  console.log('Audience: keyboard validation, nested typed rule, unknown eligibility, invalidation, local download, build worksheet, reopening drafts, examples, undo, synthetic visitor, contradiction checks, focus recovery, questions before unsaved work is lost, worksheet page, guide, mobile layout and automated accessibility checks.');
 });

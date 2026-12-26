@@ -124,12 +124,12 @@ export function buildWorksheet(value,termsValue=emptyTerms()){
  if(plan.untested.length)lines.push('**No pair of visitors tests these rules on their own: '+plan.untested.join(', ')+'.** Another rule covers or contradicts them. See section 2.','');
  lines.push(...table(['#',...heads,'Expected','Tests rule','Seen in Target'],plan.visitors.map((v,i)=>[i+1,...show(v.visitor),results[v.expect],v.checks.join(', ')||'Whole audience only',''])),'');
  lines.push('### Missing signals','');
- if(plan.missing.length)lines.push('The reviewed Adobe pages do not say what happens here. Record what you see. Do not assume it.','',
-  ...table(['Not sent',...heads,'SignalHarrier','Seen in Target'],plan.missing.map(m=>[signalNames[m.missing],...show(m.visitor),'Unknown',''])),'');
+ if(plan.missing.length)lines.push('These are hypothetical missing values in SignalHarrier, not instructions to omit a built-in Adobe Target category. Ask an Adobe Target practitioner which cases can be reproduced in an authorized test account; record the observed result or why a case cannot be reproduced. Do not assume equivalent behavior.','',
+  ...table(['Synthetic value omitted',...heads,'SignalHarrier','Seen in Target'],plan.missing.map(m=>[signalNames[m.missing],...show(m.visitor),'Unknown',''])),'');
  if(plan.neverUnknown.length)lines.push('Leaving out these signals never makes the SignalHarrier result unknown, so they have no row: '+plan.neverUnknown.map(signal=>signalNames[signal]).join(', ')+'.','');
  lines.push('## 5. Sign-off','');
  if(blockers.length)lines.push('**Do not sign off yet.**','',...blockers.map(b=>'- '+b),'','Then download a new worksheet.','');
- else lines.push('- [ ] Every test visitor got its expected result.','- [ ] Results for missing signals are recorded and acceptable.','- [ ] A person read every site name and value above and found no personal data. SignalHarrier catches obvious patterns only.','- [ ] No personal data, identifiers or production visitors were used.','');
+ else lines.push('- [ ] Every test visitor got its expected result.','- [ ] An Adobe Target practitioner confirmed every mapping and completed the Section 3 checks before building.','- [ ] Each missing-signal scenario has an observed result or documented reason it cannot be reproduced; a practitioner has reviewed unresolved cases. Unverified cases are not proof of compatibility.','- [ ] A person read every site name and value above and found no personal data. SignalHarrier catches obvious patterns only.','- [ ] No personal data, identifiers or production visitors were used.','');
  return lines.join('\n');
 }
 // The same worksheet as one self-contained page that opens and prints anywhere.
