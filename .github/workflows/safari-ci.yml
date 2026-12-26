@@ -15,7 +15,8 @@ jobs:
       fail-fast: false
       matrix:
         browser: [safari, iphone]
-    runs-on: macos-15
+    # Same macOS, Safari and simulators as macos-15, on Intel Macs. The Arm ones often have no free runner.
+    runs-on: macos-15-intel
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
