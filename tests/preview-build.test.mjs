@@ -27,3 +27,14 @@ test('preview packages only the intended web files and verifies checksums', asyn
     await rm(temp, { recursive: true, force: true });
   }
 });
+
+
+test('preview exposes a contact-only access path without relaxing its CSP or free workflow', async () => {
+  const html=await readFile(new URL('../demo/index.html',import.meta.url),'utf8');
+  const access=html.match(/<section[^>]*class="[^"]*founder-access"[\s\S]*?<\/section>/)[0];
+  assert.match(access,/free without an account/);
+  assert.match(access,/href="https:\/\/ramseyjlewis\.com\/contact\/">Request Founder Access/);
+  assert.match(access,/No invitation provides administrator access/);
+  assert.doesNotMatch(access,/<(?:form|input|script|button)\b/i);
+  assert.match(html,/connect-src 'none'/);
+});

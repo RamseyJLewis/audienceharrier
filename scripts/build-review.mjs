@@ -67,7 +67,12 @@ export async function buildReview(output, commit) {
   };
   const script = await joinModules('app.mjs');
   const label = reviewLabel(commit), atEnd = html => only(html, '</main>', label + '</main>');
-  let app = atEnd(selfContained(await read('demo/index.html')));
+  // A hosted preview has a deliberate contact navigation. The offline copy keeps the
+  // readable contact instruction but must not expose even a clickable external reference.
+  const offlineApp = only(await read('demo/index.html'),
+    '<a target="_blank" rel="noopener" href="https://ramseyjlewis.com/contact/">Request Founder Access (opens in a new tab)</a>',
+    '<strong>Request Founder Access</strong> (contact page: ramseyjlewis.com/contact/)');
+  let app = atEnd(selfContained(offlineApp));
   app = only(only(app, '<script type="module" src="./app.mjs"></script>', `<script>${script}</script>`), "script-src 'self'", `script-src 'sha256-${sha256(script, 'base64')}'`);
   const guide = await buildGuide(), selfGuide = atEnd(selfContained(guide));
   // The checks use the guide's page, with their own text.

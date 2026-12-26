@@ -35,6 +35,7 @@ test('the review copy names its commit, is not a release and allows only its own
   // Apart from its label, the sample is what the product writes.
   assert.equal((await readFile(join(out,'practitioner-worksheet.html'),'utf8')).replace(label+'\n',''),practitionerSample());
   const page=await readFile(join(out,'index.html'),'utf8'),hash=text=>"'sha256-"+createHash('sha256').update(text).digest('base64')+"'";
+  assert.match(page,/Request Founder Access<\/strong> \(contact page: ramseyjlewis\.com\/contact\/\)/);assert.doesNotMatch(page,/href="https?:/);
   assert.match(page,/Review copy aaaaaaa/);assert.match(page,/default-src 'none'/);assert.match(page,/connect-src 'none'/);
   assert.ok(page.includes('script-src '+hash(page.match(/<script>([\s\S]*)<\/script>/)[1])+';'));assert.ok(page.includes('style-src '+hash(page.match(/<style>([\s\S]*?)<\/style>/)[1])+';'));
   assert.doesNotMatch(page.match(/content="(default-src[^"]*)"/)[1],/unsafe|https?:|\*/);

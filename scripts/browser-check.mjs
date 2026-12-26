@@ -83,7 +83,13 @@ await runBrowserChecks(async b=>{
  assert.deepEqual(question.filter(n=>n.role==='button').map(n=>n.name),['Keep my work','Discard and load']);
  await b.click('#discardKeep');await b.waitFor('#loadStatus',/Nothing was loaded/);
  const page=await b.spoken();
- assert.ok(page.filter(n=>n.role==='status').every(n=>n.live==='polite'));assert.equal(await b.evaluate('return document.querySelectorAll("[role=status]").length'),4);
+ assert.ok(page.filter(n=>n.role==='status').every(n=>n.live==='polite'));
+ // Five fixed places for messages, and one in each group for its own limits. Nothing else may announce.
+ assert.deepEqual(await b.evaluate('return [...document.querySelectorAll("[role=status]")].map(e=>e.id).filter(Boolean)'),['loadStatus','termsStatus','status','visitorResult','exportStatus']);
+ const groupPlaces=await b.evaluate('return [...document.querySelectorAll("#rules .rule-group")].map(g=>g.querySelectorAll(":scope > .group-limit[role=status]").length)');
+ assert.ok(groupPlaces.length>1&&groupPlaces.every(n=>n===1),groupPlaces.join());
+ assert.equal(await b.evaluate('return document.querySelectorAll("[role=status]").length'),5+groupPlaces.length);
+ assert.equal(page.filter(n=>n.role==='status').length,5+groupPlaces.length,'Every place stays available to a screen reader while it is empty');
  for(const role of ['combobox','textbox','button','region','checkbox'])for(const n of page.filter(n=>n.role===role))assert.ok(n.name,'A '+role+' has no name: '+JSON.stringify(n));
  const ruleNames=await b.evaluate('return [...document.querySelectorAll("#rules legend, #rules .rule")].map(e=>e.getAttribute("aria-label")??e.textContent)'),groups=page.filter(n=>n.role==='group').map(n=>n.name);
  assert.ok(ruleNames.length>1&&ruleNames.every(name=>groups.includes(name)),groups.join());
@@ -118,7 +124,18 @@ await runBrowserChecks(async b=>{
  assert.match(await b.read('#checks'),/Problem: This audience can never match/);assert.match(await b.read('#coverage'),/Matches 0 of 2.*whole numbers from zero up/);assert.match(await b.read('#status'),/can never match/);
  assert.match(await b.read('#outline'),/Visitor type is new/);assert.match(await b.read('#eligibility'),/Does not match because these fail/);
  await b.layout(390);await b.accessible('contradiction, mobile');await b.evaluate('document.querySelector("#outline").scrollIntoView()');await b.screenshot('audience-contradiction-mobile');
- await b.set('#name','');await b.click('#preview');assert.equal(await b.evaluate('return document.activeElement.id+document.querySelector("#name").getAttribute("aria-invalid")'),'nametrue');assert.equal(await b.disabled('#export'),true);assert.match(await b.read('#status'),/audience name/);await b.accessible('name error, mobile');
+ await b.set('#name','');await b.click('#preview');assert.equal(await b.evaluate('return document.activeElement.id+document.querySelector("#name").getAttribute("aria-invalid")'),'nametrue');assert.equal(await b.disabled('#export'),true);await b.accessible('name error, mobile');
+ // The message is under the field that takes focus, and both are on the screen, wherever the button was.
+ // Browsers scroll in whole pixels, so allow less than one.
+ const onScreen=selector=>b.evaluate('const r=document.querySelector(arguments[0]).getBoundingClientRect();return r.height>0&&r.top>-1&&r.bottom<innerHeight+1',selector);
+ for(const [width,height,mobile] of [[1280,900,false],[390,844,true]]){
+  await b.viewport(width,height,mobile);await b.evaluate('document.querySelector("#preview").scrollIntoView({block:"end"})');await b.click('#preview');
+  assert.match(await b.read('#nameError'),/^Enter an audience name/);assert.equal(await b.read('#status'),'');assert.equal(await b.active(),'name');
+  for(const part of ['label[for=name]','#name','#nameError'])assert.ok(await onScreen(part),part+' at '+width+': '+await b.evaluate('const r=document.querySelector(arguments[0]).getBoundingClientRect();return [r.top,r.bottom,innerHeight].join()',part));
+  assert.ok(await b.evaluate('const field=document.querySelector("#name").getBoundingClientRect(),note=document.querySelector("#nameError").getBoundingClientRect();return note.top>=field.bottom&&note.top-field.bottom<20'));
+ }
+ assert.match((await b.spoken()).find(n=>n.role==='textbox'&&n.name==='Audience name').description,/^Enter an audience name/);
+ await b.set('#name','Named again');assert.equal(await b.read('#nameError'),'');assert.equal(await b.evaluate('return document.querySelector("#name").hasAttribute("aria-invalid")'),false);await b.set('#name','');await b.click('#preview');
  // The worksheet page and the guide work on their own, at phone width too.
  await b.click('#loadExample');if(await asked())await b.click('#discardGo');await b.waitFor('#loadStatus',/Example loaded/);await b.click('#preview');
  const sheet=await b.download('#worksheetPage','signalharrier-worksheet.html');assert.match(sheet,/^<!DOCTYPE html>/);
@@ -184,9 +201,18 @@ await runBrowserChecks(async b=>{
  }
  // The limits still hold for whoever goes on editing the restored rules, and an empty
  // group is still refused as a draft.
+ // Each message appears in the group whose button was used, and validating clears them all.
+ const limits=()=>b.evaluate(`return [...document.querySelectorAll('#rules [data-kind="group"]')].map(g=>g.querySelector(':scope > .group-limit').textContent)`);
  await b.click('#undo');
- await add(1,'Add condition');assert.equal(await b.read('#status'),'Maximum 12 conditions.');
- await add(0,'Add group');assert.match(await b.read('#status'),/limit reached/);assert.deepEqual(await rules(),unfinished);
- await b.click('#preview');assert.equal(await b.disabled('#export'),true);assert.deepEqual(await rules(),unfinished);
+ await add(1,'Add condition');assert.deepEqual(await limits(),['','Maximum 12 conditions.','','','','']);
+ await add(0,'Add group');assert.deepEqual(await limits(),['Group depth or count limit reached.','Maximum 12 conditions.','','','','']);assert.deepEqual(await rules(),unfinished);
+ await b.click('#preview');assert.equal(await b.disabled('#export'),true);assert.deepEqual(await rules(),unfinished);assert.deepEqual(await limits(),Array(6).fill(''));
+ // The message appears just below the button, on the screen even when the button was at its bottom edge.
+ await b.viewport(390,844,true);
+ for(const block of ['center','end']){
+  await b.evaluate('document.querySelector("#preview").scrollIntoView({block:arguments[0]})',block);await b.click('#preview');
+  assert.ok((await b.read('#status')).length>0);assert.ok(await onScreen('#status'),'validation message, button at '+block+': '+await b.evaluate('const r=document.querySelector("#status").getBoundingClientRect();return [r.top,r.bottom,innerHeight].join()'));
+  assert.ok(await b.evaluate('const gap=document.querySelector("#status").getBoundingClientRect().top-document.querySelector("#preview").getBoundingClientRect().bottom;return gap>=0&&gap<100'));
+ }
  console.log('Audience: keyboard validation, nested typed rule, unknown eligibility, invalidation, local download, build worksheet, reopening drafts, examples, undo, synthetic visitor, contradiction checks, focus recovery, questions before unsaved work is lost, worksheet page, guide, mobile layout and automated accessibility checks.');
 });

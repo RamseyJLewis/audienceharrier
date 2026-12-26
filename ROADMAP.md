@@ -1,5 +1,13 @@
 # SignalHarrier — build roadmap
 
+## Product direction — December 25, 2026
+
+The audience builder, typed nested rules, synthetic eligibility, neutral drafts, worksheets and local import/export are intended to remain free without an account.
+
+Maintain the browser-only composer and improve reviewer handoff. Build production-quality authenticated integration adapters, bounded data contracts, durable ownership/persistence, per-account feature grants, quotas, cost caps, revocation and audited founder configuration. Do not introduce real capture or Adobe calls until their independent technical, privacy and authorization gates pass.
+
+Maintain separate public, invited-member and private founder access. Invited users never acquire administrator privileges. Use server-side identity, role, explicit entitlements, operation scope, ownership and fail-closed gating for future advanced requests; no disabling UI controls as a security mechanism. Founder use is also subject to all feature-specific approvals, configurable quotas and hard spending ceilings. No subscription, payment processing or pricing tiers. A public release also requires exact-build, hands-on accessibility and privacy review; no tenant, adapter, capture or hosted integration approval is implied.
+
 ## Current state
 `demo/` is an offline composer for synthetic audience rules with a neutral JSON draft, a build worksheet and optional site names. `V-1.js` and `V-2` are the legacy console scripts, kept unchanged and out of the preview package. Adobe compatibility remains unverified. The sprints below record how it got here.
 
