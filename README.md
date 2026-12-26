@@ -33,6 +33,14 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory dist-preview
 
 Open `http://127.0.0.1:8000/`. The build refuses to overwrite an existing `dist-preview` folder, so remove that folder before you rebuild. Then follow the [user guide](docs/USER-GUIDE.md), which the build also packages as `guide.html`.
 
+## Free-first access and Founder Mode
+
+The audience builder, typed nested rules, synthetic eligibility, neutral drafts, worksheets and local import/export are intended to remain free without an account.
+
+Continue building verified Adobe mappings, advanced integrations, scoped real data access, server-side authentication and persistent work and reports. Invited accounts get explicit feature grants and limits; Ramsey's private Founder Mode can use enabled capabilities and administer them. No vendor calls or real-data capture are enabled.
+
+[Request Founder Access](https://ramseyjlewis.com/contact/) to contact Ramsey directly about advanced access. Requests are not sign-up, payment or administrative privileges. Existing preview access and release gates stay unchanged; no paid service, public access change or production deployment is authorized.
+
 ## Tech stack
 
 | Part | Technology |

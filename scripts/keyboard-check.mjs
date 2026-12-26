@@ -54,9 +54,9 @@ async function check(browser) {
     await tabTo('Validate & preview'); await key(ENTER); await until('#status', /Validated/);
     assert.match(await text('#coverage'), /Matches 4 of 18/); assert.match(await text('#checks'), /No contradictions/);
     await tabTo('Visitor type'); await pick('returning', 'ret'); await until('#visitorResult', /^Unknown/);
-    await tabTo('Export draft JSON'); await key(ENTER); await until('#status', /export prepared/);
+    await tabTo('Export draft JSON'); await key(ENTER); await until('#exportStatus', /export prepared/);
     await tabTo('I have the draft file'); await key(ENTER); await focused();
-    await tabTo('Download build worksheet'); await key(ENTER); await until('#status', /Worksheet page prepared/);
+    await tabTo('Download build worksheet'); await key(ENTER); await until('#exportStatus', /Worksheet page prepared/);
     console.log(`Keyboard only in ${browser} ${version}: built, checked, exported and handed over an audience in ${presses} key presses, with focus always visible.`);
   });
 }

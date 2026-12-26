@@ -39,7 +39,8 @@ details pre{margin-top:10px}
 
 /* Start area: load an example or reopen a saved draft. */
 .start{display:grid;grid-template-columns:minmax(0,1fr);justify-items:start;gap:10px;border-bottom:1px solid var(--line);padding-bottom:14px}
-.start>div{width:100%}.start .status{min-height:0}.start .status:empty{position:absolute}
+.start>div{width:100%}.start .status{min-height:0}.start .status:empty,.group-limit:empty,#nameError:empty{position:absolute}
+#nameError{margin-top:8px}
 #openDraft::file-selector-button{font:inherit;color:var(--ice);background:var(--night);border:1px solid var(--line-2);border-radius:5px;padding:6px 12px;margin-right:12px;cursor:pointer}
 
 /* Optional site names. */
@@ -55,3 +56,5 @@ dialog{background:var(--deep);color:var(--ice);border:1px solid var(--line-2);bo
 a{color:var(--glacier)}
 .guide{max-width:780px}.guide h1{margin-bottom:18px}.guide h2{margin:34px 0 10px}.guide p{margin:10px 0}.guide li{margin:8px 0;color:var(--mist)}.guide strong{color:var(--ice)}
 .guide .table{overflow-x:auto;margin:14px 0}.guide table{border-collapse:collapse;width:100%;font-size:14px}.guide th,.guide td{border:1px solid var(--line-2);padding:8px 10px;text-align:left;vertical-align:top;color:var(--mist)}.guide th{color:var(--ice)}
+
+.founder-access{margin-top:24px}.founder-access a{color:var(--ice);text-decoration:underline;text-underline-offset:3px}.founder-access a:focus-visible{outline:2px solid currentColor;outline-offset:4px}

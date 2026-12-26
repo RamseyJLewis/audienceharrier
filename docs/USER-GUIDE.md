@@ -30,7 +30,7 @@ SignalHarrier helps you plan an audience, find mistakes in its rules, and hand i
 - Its Adobe categories and evaluators are candidates from public documentation. Confirm each one in your own test environment.
 - Run every test visitor there and write down what you see. If a result differs from the worksheet, stop and check the rule it names.
 - If the worksheet says "Do not sign off yet", fix the rules or add the site names it lists, then download a new one.
-- For missing signals, record what Target does. The Adobe pages reviewed do not say.
+- For missing signals, ask an Adobe Target practitioner which cases can be reproduced in an authorized test account. Record what Target does, or why a case cannot be reproduced. The Adobe pages reviewed do not say.
 
 ## What it cannot do yet
 
